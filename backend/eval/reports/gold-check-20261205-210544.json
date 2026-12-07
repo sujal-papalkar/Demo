@@ -1,0 +1,224 @@
+{
+  "total": 28,
+  "valid": 28,
+  "cases": [
+    {
+      "id": "s01",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "s02",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.hospital_master"
+      ]
+    },
+    {
+      "id": "s03",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "j01",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "j02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_medicine",
+        "public.medicine_brand_master"
+      ]
+    },
+    {
+      "id": "j03",
+      "ok": true,
+      "tables": [
+        "public.user_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "j04",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "public.patient_status_master"
+      ]
+    },
+    {
+      "id": "j05",
+      "ok": true,
+      "tables": [
+        "public.discontinue_cause_master",
+        "rac.rac_case_closure_discontinue_cause"
+      ]
+    },
+    {
+      "id": "a01",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr"
+      ]
+    },
+    {
+      "id": "a02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_exam_anthropometry",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "a03",
+      "ok": true,
+      "tables": [
+        "public.comorbidity_master",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "t01",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "t02",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "t03",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_next_follow_up"
+      ]
+    },
+    {
+      "id": "n01",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "n02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_header",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "n03",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r01",
+      "ok": true,
+      "tables": [
+        "public.avastha_master",
+        "rac.rac_visit_ayurvedic_diagnosis"
+      ]
+    },
+    {
+      "id": "r02",
+      "ok": true,
+      "tables": [
+        "public.medicine_side_effect_master",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "x01",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_medicine",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "x02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "public.clinic_master",
+        "public.disease_type_master"
+      ]
+    },
+    {
+      "id": "x03",
+      "ok": true,
+      "tables": [
+        "public.disease_group_master",
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_allopathy_diagnosis"
+      ]
+    },
+    {
+      "id": "u01",
+      "ok": true,
+      "tables": [
+        "public.procedure_master",
+        "rac.rac_procedure"
+      ]
+    },
+    {
+      "id": "u02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_lifestyle_sleep",
+        "public.sleep_type_master"
+      ]
+    },
+    {
+      "id": "u03",
+      "ok": true,
+      "tables": [
+        "public.symptom_master",
+        "rac.rac_visit_present_complaints"
+      ]
+    },
+    {
+      "id": "m01",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "f01",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "f02",
+      "ok": true,
+      "tables": [
+        "public.medicine_brand_master",
+        "rac.rac_visit_current_medicines"
+      ]
+    }
+  ]
+}

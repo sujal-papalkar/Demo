@@ -1,0 +1,71 @@
+# Business vocabulary. Abbreviations are expanded inside identifiers (table/column
+# names) so they become searchable; synonyms are expanded inside user questions.
+# This file is data: extend it as users report misses, no code change needed.
+abbreviations:
+  bp: blood pressure
+  pr: pulse rate
+  rr: respiratory rate
+  anc: antenatal care pregnancy
+  pnc: postnatal care
+  lmp: last menstrual period
+  pms: premenstrual syndrome
+  iui: intrauterine insemination
+  ivf: in vitro fertilization
+  adr: adverse drug reaction
+  slr: straight leg raise
+  icu: intensive care unit
+  io: intake output
+  o2: oxygen
+  dob: date of birth
+  # TODO: confirm module meanings with the product team, then describe them here
+  # dwc: "..."
+  # rac: "..."
+
+synonyms:
+  doctor: [physician, consulted by, user]
+  physician: [doctor, consulted by]
+  visit: [consultation, encounter, follow up]
+  consultation: [visit]
+  medicine: [medication, drug, brand, generic]
+  medication: [medicine, drug]
+  drug: [medicine, medication]
+  diagnosis: [disease, diagnosed]
+  disease: [diagnosis, disease type]
+  branch: [clinic]
+  center: [clinic, hospital]
+  centre: [clinic, hospital]
+  lab: [biochemical, report]
+  test: [biochemical, imaging, investigation]
+  scan: [imaging]
+  # Ayurveda vocabulary: English questions -> Sanskrit identifiers
+  sleep: [nidra]
+  nap: [diwaswap]
+  "day sleep": [diwaswap]
+  exercise: [vyayam]
+  diet: [aahar, meal]
+  food: [aahar, meal]
+  stool: [mala]
+  bowel: [mala]
+  urine: [mutra]
+  pulse: [nadi]
+  tongue: [jivha]
+  thirst: [trushna]
+  hunger: [kshudha]
+  appetite: [kshudha]
+  breathing: [pranayam]
+  "treatment plan": [chikitsa]
+  "postnatal care": [sutika paricharya]
+  "urge suppression": [veg dharan]
+  cause: [hetu]
+  menstruation: [menstrual, rajaswala]
+  period: [menstrual]
+
+# Business terms: what a phrase means in this data, as decided by the domain owner. When a
+# question uses every word of a term, the meaning is shown to the model (table selection and
+# SQL) and its words are used in search. Add terms here as users report them; no code change.
+definitions:
+  allopathy details: >-
+    allopathic diagnoses AND allopathic medicines of the patient: the rows of the allopathy
+    diagnosis tables, plus the rows of the medicine tables whose pathy type / medicine type is
+    'Allopathy'. Search every module and both baseline and visit records unless the question
+    limits it. Return one row per diagnosis and one row per medicine.

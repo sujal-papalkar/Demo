@@ -1,0 +1,368 @@
+# DRAFT concept catalog, written by `python -m nl2sql build-catalog` from metadata.
+# Do not edit: copy a concept into config/concepts.yaml (same name) to change it, or add
+# `disabled: true` there to drop it. concepts.yaml also takes new concepts.
+- name: admission records
+  kind: family
+  description: 'the same admission records record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - admission
+  - admission records
+  - records
+  sources:
+  - dwc.dwc_visit_admission_records
+  - rac.rac_visit_admission_records
+- name: allopathy diagnosis
+  kind: family
+  description: 'the same allopathy diagnosis record is kept in 4 tables (modules: dwc, rac; stages: baseline, visit)'
+  synonyms:
+  - allopathy
+  - allopathy diagnosis
+  - diagnosis
+  sources:
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - rac.rac_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+- name: ayurvedic
+  kind: family
+  description: 'the same ayurvedic record is kept in 2 tables (modules: dwc, rac; stages: exam, onexam)'
+  synonyms:
+  - ayurvedic
+  sources:
+  - dwc.dwc_exam_ayurvedic_params
+  - rac.rac_onexam_ayurvedic
+- name: ayurvedic diagnosis
+  kind: family
+  description: 'the same ayurvedic diagnosis record is kept in 4 tables (modules: dwc, rac; stages: baseline, visit)'
+  synonyms:
+  - ayurvedic
+  - ayurvedic diagnosis
+  - diagnosis
+  sources:
+  - dwc.dwc_baseline_ayurvedic_diagnosis
+  - dwc.dwc_visit_ayurvedic_diagnosis
+  - rac.rac_baseline_ayurvedic_diagnosis
+  - rac.rac_visit_ayurvedic_diagnosis
+- name: bp pr
+  kind: family
+  description: 'the same bp pr record is kept in 2 tables (modules: dwc, rac; stages: exam, onexam)'
+  synonyms:
+  - bp
+  - bp pr
+  - pr
+  sources:
+  - dwc.dwc_exam_bp_pr
+  - rac.rac_onexam_bp_pr
+- name: clinical response
+  kind: family
+  description: 'the same clinical response record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - clinical
+  - clinical response
+  - response
+  sources:
+  - dwc.dwc_visit_clinical_response
+  - rac.rac_visit_clinical_response
+- name: comorbidities
+  kind: family
+  description: 'the same comorbidities record is kept in 4 tables (modules: dwc, rac; stages: baseline, visit)'
+  synonyms:
+  - comorbidities
+  sources:
+  - dwc.dwc_baseline_comorbidities
+  - dwc.dwc_visit_comorbidity
+  - rac.rac_baseline_comorbidities
+  - rac.rac_visit_comorbidities
+- name: consent
+  kind: family
+  description: 'the same consent record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - consent
+  sources:
+  - dwc.dwc_visit_consent
+  - rac.rac_visit_consent
+- name: current medication
+  kind: family
+  description: 'the same current medication record is kept in 4 tables (modules: dwc, rac; stages: baseline, visit)'
+  synonyms:
+  - current
+  - current medication
+  - medication
+  sources:
+  - dwc.dwc_baseline_current_medication
+  - dwc.dwc_visit_medicine
+  - rac.rac_baseline_current_medicines
+  - rac.rac_visit_current_medicines
+- name: family history
+  kind: family
+  description: 'the same family history record is kept in 2 tables (modules: dwc, rac; stages: baseline)'
+  synonyms:
+  - family
+  - family history
+  - history
+  sources:
+  - dwc.dwc_baseline_family_history
+  - rac.rac_baseline_family_history
+- name: history present illness
+  kind: family
+  description: 'the same history present illness record is kept in 2 tables (modules: dwc, rac; stages: baseline)'
+  synonyms:
+  - history
+  - history present illness
+  - illness
+  - present
+  sources:
+  - dwc.dwc_baseline_history_present_illness
+  - rac.rac_baseline_history_present_illness
+- name: intervisit reason
+  kind: family
+  description: 'the same intervisit reason record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - intervisit
+  - intervisit reason
+  - reason
+  sources:
+  - dwc.dwc_visit_intervisit_reason
+  - rac.rac_visit_intervisit_reason
+- name: management
+  kind: family
+  description: 'the same management record is kept in 2 tables (modules: dwc, rac)'
+  synonyms:
+  - management
+  sources:
+  - dwc.dwc_management
+  - rac.rac_management
+- name: menstrual cycle
+  kind: family
+  description: 'the same menstrual cycle record is kept in 2 tables (stages: baseline, visit)'
+  synonyms:
+  - cycle
+  - menstrual
+  - menstrual cycle
+  sources:
+  - rac.rac_baseline_menstrual_cycle
+  - rac.rac_visit_menstrual_cycle
+- name: menstrual history
+  kind: family
+  description: 'the same menstrual history record is kept in 4 tables (modules: dwc, rac; stages: baseline, visit)'
+  synonyms:
+  - history
+  - menstrual
+  - menstrual history
+  sources:
+  - dwc.dwc_baseline_menstrual_history
+  - dwc.dwc_visit_menstrual_history
+  - rac.rac_baseline_menstrual_history
+  - rac.rac_visit_menstrual_history
+- name: next follow up
+  kind: family
+  description: 'the same next follow up record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - follow
+  - next
+  - next follow up
+  - up
+  sources:
+  - dwc.dwc_visit_next_follow_up
+  - rac.rac_visit_next_follow_up
+- name: other pathies
+  kind: family
+  description: 'the same other pathies record is kept in 2 tables (stages: baseline, visit)'
+  synonyms:
+  - other
+  - other pathies
+  - pathies
+  sources:
+  - rac.rac_baseline_other_pathies
+  - rac.rac_visit_other_pathies
+- name: palpation
+  kind: family
+  description: 'the same palpation record is kept in 2 tables (modules: dwc, rac; stages: exam, onexam)'
+  synonyms:
+  - palpation
+  sources:
+  - dwc.dwc_exam_palpation
+  - rac.rac_onexam_palpation_detail
+- name: past medical history
+  kind: family
+  description: 'the same past medical history record is kept in 2 tables (modules: dwc, rac; stages: baseline)'
+  synonyms:
+  - history
+  - medical
+  - past
+  - past medical history
+  sources:
+  - dwc.dwc_baseline_past_medical_history
+  - rac.rac_baseline_past_medical_history
+- name: percussion
+  kind: family
+  description: 'the same percussion record is kept in 2 tables (modules: dwc, rac; stages: exam, onexam)'
+  synonyms:
+  - percussion
+  sources:
+  - dwc.dwc_exam_percussion
+  - rac.rac_onexam_percussion_detail
+- name: personal medical details
+  kind: family
+  description: 'the same personal medical details record is kept in 2 tables (modules: dwc, rac; stages: baseline)'
+  synonyms:
+  - details
+  - medical
+  - personal
+  - personal medical details
+  sources:
+  - dwc.dwc_baseline_personal_medical_details
+  - rac.rac_baseline_personal_medical_details
+- name: photo
+  kind: family
+  description: 'the same photo record is kept in 2 tables (modules: dwc, rac; stages: exam, onexam)'
+  synonyms:
+  - photo
+  sources:
+  - dwc.dwc_exam_photo
+  - rac.rac_onexam_photo
+- name: physician comment
+  kind: family
+  description: 'the same physician comment record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - comment
+  - physician
+  - physician comment
+  sources:
+  - dwc.dwc_visit_physician_comment
+  - rac.rac_visit_physician_comment
+- name: physician opinion
+  kind: family
+  description: 'the same physician opinion record is kept in 2 tables (modules: dwc, rac)'
+  synonyms:
+  - opinion
+  - physician
+  - physician opinion
+  sources:
+  - dwc.dwc_physician_opinion
+  - rac.rac_physician_opinion
+- name: radiation
+  kind: family
+  description: 'the same radiation record is kept in 4 tables (modules: dwc, rac; stages: baseline, visit)'
+  synonyms:
+  - radiation
+  sources:
+  - dwc.dwc_baseline_chemo_radiation
+  - dwc.dwc_visit_chemo_radiation
+  - rac.rac_baseline_chemotherapy_radiation
+  - rac.rac_visit_chemotherapy_radiation
+- name: surgery
+  kind: family
+  description: 'the same surgery record is kept in 2 tables (modules: dwc, rac; stages: visit)'
+  synonyms:
+  - surgery
+  sources:
+  - dwc.dwc_visit_surgery
+  - rac.rac_visit_surgeries
+- name: surgical history
+  kind: family
+  description: 'the same surgical history record is kept in 2 tables (modules: dwc, rac; stages: baseline)'
+  synonyms:
+  - history
+  - surgical
+  - surgical history
+  sources:
+  - dwc.dwc_baseline_surgical_history
+  - rac.rac_baseline_surgical_history
+- name: urine
+  kind: family
+  description: 'the same urine record is kept in 2 tables (modules: dwc, rac; stages: exam, onexam)'
+  synonyms:
+  - urine
+  sources:
+  - dwc.dwc_exam_urine_io
+  - rac.rac_onexam_urine
+- name: 'relative: family_disease_subtype_master'
+  kind: relative
+  description: a relative's version of a patient list
+  sources:
+  - public.family_disease_subtype_master
+  notes: 'public.family_disease_subtype_master is the relatives'' (family history) version of public.disease_subtype_master:
+    use it only when the question asks about family or relatives.'
+- name: 'relative: family_disease_type_master'
+  kind: relative
+  description: a relative's version of a patient list
+  sources:
+  - public.family_disease_type_master
+  notes: 'public.family_disease_type_master is the relatives'' (family history) version of public.disease_type_master:
+    use it only when the question asks about family or relatives.'
+- name: patient.name
+  kind: attribute
+  description: name of a patient
+  sources:
+  - public.patient_master
+  entity: public.patient_master
+  words:
+  - name
+  - names
+  - called
+  - who
+  snippet: CONCAT_WS(' ', {a}.first_name, {a}.middle_name, {a}.last_name)
+  notes: match a typed name with ILIKE '%<value>%' against this and against each part
+- name: patient.age
+  kind: attribute
+  description: age of a patient
+  sources:
+  - public.patient_master
+  entity: public.patient_master
+  words:
+  - age
+  - aged
+  - old
+  - year
+  - years
+  snippet: COALESCE({a}.age_in_years, CAST(DATE_PART('year', AGE({a}.birth_date)) AS INT))
+- name: patient.place
+  kind: attribute
+  description: place of a patient
+  sources:
+  - public.patient_master
+  - public.patient_address_master
+  entity: public.patient_master
+  words:
+  - city
+  - live
+  - lives
+  - living
+  - located
+  - place
+  - town
+  - district
+  - state
+  snippet: EXISTS (SELECT 1 FROM public.patient_address_master c WHERE c.patient_id = {a}.id AND c.is_active = true
+    AND TRIM(c.city) ILIKE '%<value>%')
+  notes: public.patient_master has no city column; it is kept in public.patient_address_master
+- name: patient.gender
+  kind: attribute
+  description: gender of a patient
+  sources:
+  - public.patient_master
+  entity: public.patient_master
+  words:
+  - gender
+  - sex
+  - male
+  - female
+  - men
+  - women
+  - man
+  - woman
+  snippet: '{a}.gender'
+- name: user.name
+  kind: attribute
+  description: name of a user
+  sources:
+  - public.user_master
+  entity: public.user_master
+  words:
+  - name
+  - names
+  - called
+  - who
+  snippet: CONCAT_WS(' ', {a}.first_name, {a}.last_name)
+  notes: match a typed name with ILIKE '%<value>%' against this and against each part

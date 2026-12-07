@@ -1,0 +1,375 @@
+{
+  "cases": 29,
+  "pool_recall": 1.0,
+  "context_recall": 0.983,
+  "full_context_hit_rate": 0.966,
+  "avg_context_tables": 12.172,
+  "avg_context_tokens": 3165.034,
+  "p50_ms": 9.3,
+  "p95_ms": 15.9,
+  "by_category": {
+    "simple": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "join": {
+      "n": 5,
+      "context_recall": 1.0
+    },
+    "aggregate": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "temporal": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "nested": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "array": {
+      "n": 2,
+      "context_recall": 0.75
+    },
+    "cross_schema": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "unseen": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "ambiguous": {
+      "n": 2,
+      "context_recall": 1.0
+    },
+    "followup": {
+      "n": 2,
+      "context_recall": 1.0
+    }
+  },
+  "rows": [
+    {
+      "id": "s01",
+      "category": "simple",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 1587,
+      "ms": 4.0
+    },
+    {
+      "id": "s02",
+      "category": "simple",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 1746,
+      "ms": 3.8
+    },
+    {
+      "id": "s03",
+      "category": "simple",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 2831,
+      "ms": 5.4
+    },
+    {
+      "id": "j01",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 1719,
+      "ms": 3.0
+    },
+    {
+      "id": "j02",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 2895,
+      "ms": 11.8
+    },
+    {
+      "id": "j03",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2783,
+      "ms": 9.6
+    },
+    {
+      "id": "j04",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3495,
+      "ms": 9.0
+    },
+    {
+      "id": "j05",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2030,
+      "ms": 2.6
+    },
+    {
+      "id": "a01",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3897,
+      "ms": 10.3
+    },
+    {
+      "id": "a02",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 3868,
+      "ms": 7.6
+    },
+    {
+      "id": "a03",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 3520,
+      "ms": 8.9
+    },
+    {
+      "id": "t01",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3779,
+      "ms": 9.8
+    },
+    {
+      "id": "t02",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3900,
+      "ms": 11.1
+    },
+    {
+      "id": "t03",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4294,
+      "ms": 13.3
+    },
+    {
+      "id": "n01",
+      "category": "nested",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3840,
+      "ms": 9.8
+    },
+    {
+      "id": "n02",
+      "category": "nested",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2522,
+      "ms": 8.9
+    },
+    {
+      "id": "n03",
+      "category": "nested",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2399,
+      "ms": 3.6
+    },
+    {
+      "id": "r01",
+      "category": "array",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3542,
+      "ms": 11.0
+    },
+    {
+      "id": "r02",
+      "category": "array",
+      "pool_recall": 1.0,
+      "context_recall": 0.5,
+      "missing_in_context": [
+        "public.medicine_side_effect_master"
+      ],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4407,
+      "ms": 11.0
+    },
+    {
+      "id": "x01",
+      "category": "cross_schema",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 2891,
+      "ms": 13.3
+    },
+    {
+      "id": "x02",
+      "category": "cross_schema",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3327,
+      "ms": 8.1
+    },
+    {
+      "id": "x03",
+      "category": "cross_schema",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3774,
+      "ms": 12.6
+    },
+    {
+      "id": "u01",
+      "category": "unseen",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3748,
+      "ms": 19.7
+    },
+    {
+      "id": "u02",
+      "category": "unseen",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 2825,
+      "ms": 9.3
+    },
+    {
+      "id": "u03",
+      "category": "unseen",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 2478,
+      "ms": 15.9
+    },
+    {
+      "id": "m01",
+      "category": "ambiguous",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3906,
+      "ms": 9.2
+    },
+    {
+      "id": "m02",
+      "category": "ambiguous",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3902,
+      "ms": 7.4
+    },
+    {
+      "id": "f01",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2356,
+      "ms": 4.3
+    },
+    {
+      "id": "f02",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3525,
+      "ms": 11.9
+    }
+  ]
+}

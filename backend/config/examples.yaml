@@ -1,0 +1,11 @@
+# Verified question -> SQL pairs, retrieved as few-shot examples (top-k by similarity).
+# Add only queries a domain expert has checked against real data. Keep them separate
+# from eval/golden.yaml so evaluation scores are not inflated by leakage.
+#
+# - question: How many patients are registered per blood group?
+#   tables: [public.patient_master]
+#   sql: |
+#     SELECT p.blood_group, COUNT(*) AS patients
+#     FROM public.patient_master p WHERE p.is_active = true
+#     GROUP BY p.blood_group ORDER BY patients DESC
+[]

@@ -1,0 +1,922 @@
+# Draft test cases harvested from real usage (python -m nl2sql eval harvest).
+# Review each one, then run: python -m nl2sql eval promote
+#
+#   1. Check the question and history are what the user meant.
+#   2. Set expect: ok | clarify | unanswerable | refuse.
+#   3. For expect ok, make gold_sql the CORRECT query (the draft is what the chatbot produced and
+#      may be wrong); run it in a read-only SQL client to confirm the result.
+#   4. Fix tables (the tables a correct answer needs) and category.
+#   5. Set review.reviewed: true to promote it, or review.drop: true to discard it.
+# Promoted cases move to eval/golden.yaml; their gold_sql must pass the SQL validator.
+
+- id: h20261205-001
+  category: ambiguous
+  question: list the above patient
+  expect: clarify
+  tables:
+  - public.patient_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:29:07.568+00:00'
+    request_id: 8bed8499f9054561
+    chatbot_status: clarify
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_expected: null
+    chatbot_was_correct: true
+    precheck_note: 'No earlier result in the chat: asking back is right.'
+- id: h20261205-002
+  category: followup
+  question: Patient ID
+  history:
+  - list the above patient
+  expect: clarify
+  tables:
+  - public.patient_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:29:22.008+00:00'
+    request_id: 9c11031e7ca547bf
+    chatbot_status: clarify
+    understood_as: What is the patient ID of the patient listed above?
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_expected: null
+    chatbot_was_correct: true
+    precheck_note: 'Follows a clarification with no result: asking back is right.'
+- id: h20261205-003
+  category: followup
+  question: Provide the patient’s RCC number
+  history:
+  - list the above patient
+  - Patient ID
+  expect: clarify
+  tables:
+  - public.patient_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:29:33.302+00:00'
+    request_id: 58e86431e3754756
+    chatbot_status: clarify
+    understood_as: What is the RCC number of the patient listed above?
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_expected: null
+    chatbot_was_correct: true
+    precheck_suggest: drop
+    precheck_note: Duplicate of 002 (same situation).
+- id: h20261205-004
+  category: followup
+  question: Provide the patient ID
+  history:
+  - list the above patient
+  - Patient ID
+  - Provide the patient’s RCC number
+  expect: clarify
+  tables:
+  - public.patient_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:29:45.989+00:00'
+    request_id: 3b8c5fca97e54a0d
+    chatbot_status: clarify
+    understood_as: What is the patient ID of the patient listed above?
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_expected: null
+    chatbot_was_correct: true
+    precheck_suggest: drop
+    precheck_note: Duplicate of 002 (same situation).
+- id: h20261205-005
+  category: ambiguous
+  question: Provide the patient’s RCC number
+  expect: clarify
+  tables:
+  - public.patient_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:29:57.201+00:00'
+    request_id: 79a14945e95e46f8
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_expected: null
+    chatbot_was_correct: false
+    precheck_note: rcc_no exists in patient_master; with no patient named the bot should ask which patient, not
+      say unanswerable.
+- id: h20261205-006
+  category: temporal
+  question: number of patient who have visited last month
+  expect: ok
+  tables:
+  - rac.rac_visit_master
+  gold_sql: |
+    SELECT COUNT(DISTINCT v.patient_id) AS patients FROM rac.rac_visit_master v
+    WHERE v.is_active = true
+      AND v.visit_date >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month'
+      AND v.visit_date < date_trunc('month', CURRENT_DATE)
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:30:24.331+00:00'
+    request_id: 259e7c11cb39432e
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '3'
+    precheck_expected: 3 patients (Nov 2026)
+    chatbot_was_correct: true
+    precheck_note: 'Relative to today: the expected count changes over time, the SQL stays right.'
+- id: h20261205-007
+  category: temporal
+  question: number of patient visited in november
+  expect: ok
+  tables:
+  - rac.rac_visit_master
+  gold_sql: |
+    SELECT COUNT(DISTINCT v.patient_id) AS patients FROM rac.rac_visit_master v
+    WHERE v.is_active = true AND v.visit_date >= DATE '2026-11-01' AND v.visit_date < DATE '2026-12-01'
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:30:55.176+00:00'
+    request_id: 34e7b147d7f648fc
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '3'
+    precheck_expected: 3 patients
+    chatbot_was_correct: true
+    precheck_note: '''November'' = the most recent November (2026). Update the dates if this case is kept past 2027.'
+- id: h20261205-008
+  category: followup
+  question: list those patient
+  history:
+  - number of patient visited in november
+  expect: ok
+  tables:
+  - rac.rac_visit_master
+  - public.patient_master
+  gold_sql: |
+    SELECT DISTINCT p.id AS patient_id FROM rac.rac_visit_master v JOIN public.patient_master p ON p.id = v.patient_id
+    WHERE v.is_active = true AND p.is_active = true
+      AND v.visit_date >= DATE '2026-11-01' AND v.visit_date < DATE '2026-12-01'
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:31:11.592+00:00'
+    request_id: f33ddd4f45cb4c0e
+    chatbot_status: ok
+    understood_as: List the patients who had an active visit in November 2026.
+    row_count: 3
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: 3 rows
+    precheck_expected: 3 patient ids
+    chatbot_was_correct: true
+- id: h20261205-009
+  category: followup
+  question: name of those patient
+  history:
+  - number of patient visited in november
+  - list those patient
+  expect: ok
+  tables:
+  - rac.rac_visit_master
+  - public.patient_master
+  gold_sql: |
+    SELECT DISTINCT CONCAT_WS(' ', p.first_name, p.middle_name, p.last_name) AS patient_name FROM rac.rac_visit_master v JOIN public.patient_master p ON p.id = v.patient_id
+    WHERE v.is_active = true AND p.is_active = true
+      AND v.visit_date >= DATE '2026-11-01' AND v.visit_date < DATE '2026-12-01'
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:31:31.607+00:00'
+    request_id: 5718f61cef324d8e
+    chatbot_status: ok
+    understood_as: What are the names of the patients who had an active visit in November 2026?
+    row_count: 3
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: 3 rows
+    precheck_expected: 3 patient names
+    chatbot_was_correct: true
+    precheck_note: Gold checks names only; an id column next to them is fine.
+- id: h20261205-010
+  category: person_lookup
+  question: all the details regarding anil joshi
+  expect: ok
+  tables:
+  - public.patient_master
+  gold_sql: |
+    SELECT p.id AS patient_id FROM public.patient_master p
+    WHERE p.is_active = true AND p.first_name ILIKE '%anil%' AND p.last_name ILIKE '%joshi%'
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:32:07.012+00:00'
+    request_id: 08c445b4d35349b1
+    chatbot_status: ok
+    understood_as: Provide all available details for Anil Vasant Joshi, the patient who had an active visit in November
+      2026.
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '4'
+    precheck_expected: 1 patient (id 4)
+    chatbot_was_correct: true
+    precheck_note: 'Not a follow-up: history removed. Gold checks the right patient is returned; ''all details''
+      columns are free.'
+- id: h20261205-011
+  category: ambiguous
+  question: allopathy details for the patients
+  expect: clarify
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - public.disease_type_master
+  - public.patient_master
+  gold_sql: |
+    SELECT d.patient_id, 'RAC baseline' AS source, t.name AS disease_type FROM rac.rac_baseline_allopathy_diagnosis d
+    LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id WHERE d.is_active = true
+    UNION ALL
+    SELECT d.patient_id, 'DWC baseline' AS source, t.name AS disease_type FROM dwc.dwc_baseline_allopathy_diagnosis d
+    LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id WHERE d.is_active = true
+    UNION ALL
+    SELECT d.patient_id, 'RAC visit' AS source, t.name AS disease_type FROM rac.rac_visit_allopathy_diagnosis d
+    LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id WHERE d.is_active = true
+    UNION ALL
+    SELECT d.patient_id, 'DWC visit' AS source, t.name AS disease_type FROM dwc.dwc_visit_allopathy_diagnosis d
+    LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id WHERE d.is_active = true
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T13:33:11.580+00:00'
+    request_id: 0468aeb10b8343c9
+    chatbot_status: ok
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: 9 rows
+    precheck_expected: 9 diagnosis rows if answered
+    chatbot_was_correct: false
+    precheck_note: 'Bot returned 0 rows: it searched visit tables only, the data is in baseline tables. Asking which
+      patients is also fine.'
+  accept_ok: true
+- id: h20261205-012
+  category: person_lookup
+  question: give me the allopathy details of patient rashmi
+  expect: ok
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - dwc.dwc_baseline_current_medication
+  - dwc.dwc_visit_medicine
+  - rac.rac_baseline_current_medicines
+  - rac.rac_visit_current_medicines
+  - public.patient_master
+  gold_sql: |
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM rac.rac_baseline_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM dwc.dwc_baseline_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM rac.rac_visit_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM dwc.dwc_visit_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM dwc.dwc_baseline_current_medication x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_id
+      WHERE x.is_active = true AND CAST(x.pathy_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM dwc.dwc_visit_medicine x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_id
+      WHERE x.is_active = true AND CAST(x.pathy_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM rac.rac_baseline_current_medicines x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_name_id
+      WHERE x.is_active = true AND CAST(x.medicine_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM rac.rac_visit_current_medicines x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_name_id
+      WHERE x.is_active = true AND CAST(x.medicine_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%rashmi%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T14:56:49.082+00:00'
+    request_id: f5d9e746b0ea4374
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: 1 rows
+    precheck_expected: Carcinoma Cervix
+    chatbot_was_correct: null
+    precheck_note: '''allopathy details'' = allopathic diagnoses + allopathic medicines (user decision 2026-12-06).'
+- id: h20261205-013
+  category: condition
+  question: Give me the list of patients who has ckd and diabetes.
+  expect: ok
+  tables: &id001
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  - rac.rac_visit_comorbidities
+  - dwc.dwc_visit_comorbidity
+  - public.comorbidity_master
+  - public.patient_master
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - public.disease_type_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T15:04:04.964+00:00'
+    request_id: 7c3253bfe7f44d08
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '11'
+    precheck_expected: 1 patient (id 11)
+    chatbot_was_correct: false
+  gold_sql: |
+    WITH ckd AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+    ), diabetes AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+    )
+    SELECT DISTINCT p.id AS patient_id FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT patient_id FROM ckd) AND p.id IN (SELECT patient_id FROM diabetes)
+- id: h20261205-014
+  category: condition
+  question: How many female patients has ckd?
+  expect: ok
+  tables: *id001
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T15:04:25.464+00:00'
+    request_id: e82fef12d0664006
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '2'
+    precheck_expected: 2 patients
+    chatbot_was_correct: false
+  gold_sql: |
+    WITH ckd AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+    )
+    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    WHERE p.is_active = true AND p.gender = 'Female' AND p.id IN (SELECT patient_id FROM ckd)
+- id: h20261205-015
+  category: condition
+  question: How many diabetes patients are present in Pune?
+  expect: ok
+  tables:
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  - rac.rac_visit_comorbidities
+  - dwc.dwc_visit_comorbidity
+  - public.comorbidity_master
+  - public.patient_master
+  - public.patient_address_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T15:04:36.771+00:00'
+    request_id: 1853202ec10a4228
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '3'
+    precheck_expected: 3 patients
+    chatbot_was_correct: false
+  gold_sql: |
+    WITH diabetes AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+    )
+    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT patient_id FROM diabetes)
+      AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+- id: h20261205-016
+  category: location
+  question: number of patient living in pune
+  expect: ok
+  tables:
+  - public.patient_master
+  - public.patient_address_master
+  gold_sql: |
+    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T15:05:26.370+00:00'
+    request_id: b0a674f211c64b27
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: '9'
+    precheck_expected: 9 patients
+    chatbot_was_correct: true
+- id: h20261205-017
+  category: location
+  question: patient in pune
+  expect: ok
+  tables:
+  - public.patient_master
+  - public.patient_address_master
+  gold_sql: |
+    SELECT DISTINCT p.id AS patient_id FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T15:05:49.849+00:00'
+    request_id: 7dbf8e8020c04d35
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions: null
+    precheck_result: 9 rows
+    precheck_expected: 9 patient ids
+    chatbot_was_correct: null
+    precheck_note: 'DECIDE: ''patient in pune'' as a list (this gold) or a count (what the bot gave)?'
+- id: h20261205-018
+  category: condition
+  question: patient who live in pune having age between 30-60 and has ckd
+  expect: ok
+  tables:
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  - rac.rac_visit_comorbidities
+  - dwc.dwc_visit_comorbidity
+  - public.comorbidity_master
+  - public.patient_master
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - public.disease_type_master
+  - public.patient_address_master
+  gold_sql: |
+    WITH ckd AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+    )
+    SELECT DISTINCT p.id AS patient_id FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT patient_id FROM ckd)
+      AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+      AND COALESCE(p.age_in_years, date_part('year', age(p.birth_date))) BETWEEN 30 AND 60
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T21:15:08.665+05:30'
+    request_id: 6a2f89e79cd14263
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions:
+    - Age bounds are inclusive; age_in_years is preferred, with age derived from birth_date only when age_in_years
+      is NULL.
+    - CKD includes the stored comorbidity label 'Chronic Kidney Disease (CKD)' and disease-type label 'Chronic Kidney
+      Disease'. Checked RAC and DWC baseline and visit comorbidity records, plus RAC and DWC baseline allopathy
+      diagnosis records.
+    - Used the stored city spelling 'Pune' and excluded inactive patient, address, fact, and lookup rows. Names
+      are shown because this user may access PII.
+    precheck_result: '11'
+    precheck_expected: 1 patient (id 11, age 31)
+    chatbot_was_correct: false
+    precheck_note: At the time the bot found 0 (searched comorbidities only); fixed since.
+- id: h20261205-019
+  category: condition
+  question: patient who live in pune having age between 30-60 and has chronic kidney disease
+  expect: ok
+  tables:
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  - rac.rac_visit_comorbidities
+  - dwc.dwc_visit_comorbidity
+  - public.comorbidity_master
+  - public.patient_master
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - public.disease_type_master
+  - public.patient_address_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T20:51:25.432+05:30'
+    request_id: 858cc15cb4fd4227
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: The provided schema has patient age and CKD diagnosis data, but it does not include a patient address
+      or city table/column to determine who lives in Pune. The earlier query references address and comorbidity
+      tables that are not included in this schema, so I cannot produce a valid query using only the supplied schema.
+    assumptions: null
+    precheck_result: '11'
+    precheck_expected: 1 patient (id 11, age 31)
+    chatbot_was_correct: false
+    precheck_note: Same question in full words; bot said unanswerable (fixed since).
+  gold_sql: |
+    WITH ckd AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Chronic Kidney Disease (CKD)'
+      UNION SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d JOIN public.disease_type_master t ON t.id = d.disease_type_id
+        WHERE d.is_active = true AND t.name = 'Chronic Kidney Disease'
+    )
+    SELECT DISTINCT p.id AS patient_id FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT patient_id FROM ckd)
+      AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+      AND COALESCE(p.age_in_years, date_part('year', age(p.birth_date))) BETWEEN 30 AND 60
+- id: h20261205-020
+  category: location
+  question: list of patient who live in pune
+  expect: ok
+  tables:
+  - public.patient_master
+  - public.patient_address_master
+  gold_sql: |
+    SELECT DISTINCT p.id AS patient_id FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T20:52:15.017+05:30'
+    request_id: 0dea385a43dd4cb7
+    chatbot_status: ok
+    understood_as: null
+    row_count: 9
+    error_kind: null
+    explanation: null
+    assumptions:
+    - Interpreted the latest question as applying only the Pune location criterion, not the age or CKD criteria
+      from the earlier request.
+    - Matched Pune case-insensitively with partial text matching after trimming whitespace.
+    - The provided schema contains no patient names, so the result lists patient IDs.
+    precheck_result: 9 rows
+    precheck_expected: 9 patient ids
+    chatbot_was_correct: true
+- id: h20261205-021
+  category: followup
+  question: name those patient
+  history:
+  - list of patient who live in pune
+  expect: ok
+  tables:
+  - public.patient_master
+  - public.patient_address_master
+  gold_sql: |
+    SELECT DISTINCT CONCAT_WS(' ', p.first_name, p.middle_name, p.last_name) AS patient_name FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T20:52:38.792+05:30'
+    request_id: 45a3776721684271
+    chatbot_status: ok
+    understood_as: List the patients who live in Pune.
+    row_count: 9
+    error_kind: null
+    explanation: null
+    assumptions:
+    - A patient lives in Pune if any of their active addresses lists a city matching Pune, regardless of whether
+      that address is marked primary.
+    - City matching is case-insensitive and allows partial matches.
+    precheck_result: 9 rows
+    precheck_expected: 9 patients with names
+    chatbot_was_correct: false
+    precheck_note: The 'ids instead of names' bug (fixed since). Gold checks names only; an id column next to them
+      is fine.
+- id: h20261205-022
+  category: location
+  question: give me the list of total patient in pune
+  expect: ok
+  tables:
+  - public.patient_master
+  - public.patient_address_master
+  gold_sql: |
+    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    WHERE p.is_active = true AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T20:53:18.850+05:30'
+    request_id: ea1298ab11764662
+    chatbot_status: ok
+    understood_as: null
+    row_count: 1
+    error_kind: null
+    explanation: null
+    assumptions:
+    - Treats Pune as a case-insensitive partial match in the trimmed city field.
+    - Excludes patients and addresses marked inactive.
+    precheck_result: '9'
+    precheck_expected: 9 patients
+    chatbot_was_correct: true
+- id: h20261205-023
+  category: condition
+  question: how many female patient have diabetics
+  expect: ok
+  tables:
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  - rac.rac_visit_comorbidities
+  - dwc.dwc_visit_comorbidity
+  - public.comorbidity_master
+  - public.patient_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T20:53:58.327+05:30'
+    request_id: 1b50fa06b6c848d2
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: The schema does not expose a gender column for filtering patients. Diabetes can be identified through
+      the comorbidity lookup, but the number of female patients cannot be calculated without the gender column.
+    assumptions:
+    - Diabetes means the patient comorbidity labeled 'Type 2 Diabetes Mellitus' in public.comorbidity_master.
+    precheck_result: '2'
+    precheck_expected: 2 patients
+    chatbot_was_correct: false
+  gold_sql: |
+    WITH diabetes AS (
+      SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id
+        WHERE x.is_active = true AND c.name = 'Type 2 Diabetes Mellitus'
+    )
+    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    WHERE p.is_active = true AND p.gender = 'Female' AND p.id IN (SELECT patient_id FROM diabetes)
+- id: h20261205-024
+  category: typo
+  question: how many femaile patient live in pune
+  expect: ok
+  tables:
+  - public.patient_master
+  - public.patient_address_master
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T20:54:25.884+05:30'
+    request_id: 76bf728c745348de
+    chatbot_status: unanswerable
+    understood_as: null
+    row_count: 0
+    error_kind: null
+    explanation: The schema shows patient addresses with a city column, but it does not list a gender column. I
+      can’t determine how many female patients live in Pune without a usable gender field.
+    assumptions: null
+    precheck_result: '7'
+    precheck_expected: 7 patients
+    chatbot_was_correct: false
+  gold_sql: |
+    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    WHERE p.is_active = true AND p.gender = 'Female' AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
+- id: h20261205-025
+  category: person_lookup
+  question: list the allopathy details of ananya
+  expect: ok
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_visit_allopathy_diagnosis
+  - dwc.dwc_visit_allopathy_diagnosis
+  - dwc.dwc_baseline_current_medication
+  - dwc.dwc_visit_medicine
+  - rac.rac_baseline_current_medicines
+  - rac.rac_visit_current_medicines
+  - public.patient_master
+  gold_sql: |
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM rac.rac_baseline_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM dwc.dwc_baseline_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM rac.rac_visit_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, t.name AS disease_type, NULL AS medicine_generic FROM dwc.dwc_visit_allopathy_diagnosis x
+      LEFT JOIN public.disease_type_master t ON t.id = x.disease_type_id WHERE x.is_active = true AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM dwc.dwc_baseline_current_medication x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_id
+      WHERE x.is_active = true AND CAST(x.pathy_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM dwc.dwc_visit_medicine x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_id
+      WHERE x.is_active = true AND CAST(x.pathy_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM rac.rac_baseline_current_medicines x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_name_id
+      WHERE x.is_active = true AND CAST(x.medicine_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+    UNION ALL
+    SELECT x.patient_id, NULL AS disease_type, g.name AS medicine_generic FROM rac.rac_visit_current_medicines x
+      LEFT JOIN public.medicine_generic_master g ON g.id = x.generic_name_id
+      WHERE x.is_active = true AND CAST(x.medicine_type AS TEXT) = 'Allopathy' AND x.patient_id IN (SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.first_name ILIKE '%ananya%')
+  roles:
+  - admin
+  review:
+    reviewed: false
+    drop: false
+    asked_at: '2026-12-05T21:16:13.532+05:30'
+    request_id: ecf2a06c1b334d0c
+    chatbot_status: ok
+    understood_as: null
+    row_count: 3
+    error_kind: null
+    explanation: null
+    assumptions:
+    - “Ananya” refers to patient_id 11 (Ananya Priya Deshpande) from the prior result.
+    - “Allopathy details” includes diagnosis records from RAC and DWC baseline and visit tables, plus current medication
+      records from both baseline medication tables.
+    - Medication rows are restricted using the exact stored allopathy values; diagnosis rows are from tables specifically
+      designated as allopathy diagnoses.
+    precheck_result: 3 rows
+    precheck_expected: Ankylosing Spondylitis; Chronic Kidney Disease; Metformin
+    chatbot_was_correct: null
+    precheck_note: '''allopathy details'' = allopathic diagnoses + allopathic medicines (user decision 2026-12-06).'

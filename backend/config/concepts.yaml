@@ -1,0 +1,21 @@
+# Curated concepts. They override the draft in config/concepts.generated.yaml by name (the draft is
+# rebuilt by `python -m nl2sql build-catalog` or `python -m nl2sql build-concepts`; do not edit it).
+#
+# Drop a generated concept:
+#   - name: diet
+#     disabled: true
+# Change one (copy it from the draft and edit):
+#   - name: comorbidities
+#     kind: family
+#     description: the same comorbidity record per module and stage
+#     synonyms: [comorbidities, comorbidity, co-morbid]
+#     sources: [dwc.dwc_baseline_comorbidities, dwc.dwc_visit_comorbidity,
+#               rac.rac_baseline_comorbidities, rac.rac_visit_comorbidities]
+# Attributes use {a} for the entity's alias and <value> for the user's text:
+#   - name: patient.place
+#     kind: attribute
+#     entity: public.patient_master
+#     words: [city, live, lives, place]
+#     snippet: "EXISTS (SELECT 1 FROM public.patient_address_master c WHERE c.patient_id = {a}.id AND TRIM(c.city) ILIKE '%<value>%')"
+#     sources: [public.patient_master, public.patient_address_master]
+[]

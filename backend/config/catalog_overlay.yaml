@@ -1,0 +1,38 @@
+# Curated metadata merged over the auto-generated catalog. Only facts visible in
+# the schema are written here; domain owners should extend descriptions.
+tables:
+  rac.rac_visit_master:
+    description: >-
+      One row per patient visit (visit_no, visit_date, visit_type, consulted_by doctor).
+      Shared visit spine: dwc.* and rac.* clinical tables reference it via visit_id.
+    synonyms: [visit, consultation, encounter, appointment]
+  public.patient_master:
+    description: >-
+      Registered patients: registration date, gender, age, blood group, status,
+      clinic (clinic_id). Names, phone and ID numbers are PII.
+    synonyms: [patient, patients, case]
+  public.clinic_master:
+    description: Clinics (branches) belonging to a hospital; label clinic_name.
+    synonyms: [clinic, branch, centre, center]
+  public.hospital_master:
+    description: Hospitals (organisations); each has many clinics; label hospital_name.
+    synonyms: [hospital, organisation]
+  public.user_master:
+    description: >-
+      Application users. Doctors have is_doctor = true and appear as consulted_by /
+      follow_up_by on visits. Password column is never exposed.
+    synonyms: [user, doctor, physician, staff]
+  dwc.dwc_visit_header:
+    description: DWC module visit header, one per DWC visit; links to rac.rac_visit_master via visit_id.
+  dwc.dwc_visit_medicine:
+    description: Medicines prescribed at a DWC visit (brand, generic, form, strength, frequency, duration).
+    synonyms: [prescription, prescribed medicine]
+  rac.rac_visit_current_medicines:
+    description: Medicines recorded at a RAC visit.
+    synonyms: [prescription, prescribed medicine]
+
+# Relationships without a declared constraint (in addition to the ones inferred
+# from naming). Example:
+# relationships:
+#   - {from: public.patient_master, column: title_id, to: public.title_master, role: lookup}
+relationships: []

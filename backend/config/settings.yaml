@@ -1,0 +1,83 @@
+# NL2SQL settings. Secrets (DSN, API key) come from the environment:
+#   NL2SQL_DATABASE__DSN=postgresql://nl2sql_reader:***@host:5432/rasayu
+#   ANTHROPIC_API_KEY=...   (or an `ant auth login` profile)
+database:
+  schemas: [dwc, rac, public]
+  default_search_path: [public]
+
+llm:
+  provider: openai          # openai (OPENAI_API_KEY) | anthropic (ANTHROPIC_API_KEY)
+  model: gpt-6-luna         # e.g. gpt-6-luna, gpt-5.5, gpt-5.4-mini; for anthropic: claude-opus-5-5
+  reasoning_effort: true    # set false for non-reasoning models such as gpt-4.1 / gpt-4o
+  effort_rewrite: low
+  effort_select: low
+  effort_generate: high
+  effort_answer: low
+  max_llm_calls: 6          # hard cap per question (normal path uses 3-4)
+
+metadata:
+  catalog_path: data/catalog.json
+  overlay_path: config/catalog_overlay.yaml
+  glossary_path: config/glossary.yaml
+  examples_path: config/examples.yaml
+  excluded_schemas: [chatbot]
+  system_table_patterns: ["alembic_version", "*_audit", "audit_*", "redis_*", "*_failed_event", "chatbot_*"]
+  # Rules added to the SQL prompt. Confirm each with the application team before production.
+  business_rules:
+    - "Rows with is_active = false are soft-deleted: add <alias>.is_active = true (or IS NOT FALSE) for every table that has is_active, unless the user asks about inactive/deleted records."
+    - "A visit is a row of rac.rac_visit_master (shared by the RAC and DWC modules); DWC clinical tables link to it through visit_id. Visit date is rac_visit_master.visit_date."
+    - "Doctors are rows of public.user_master with is_doctor = true; show first_name || ' ' || last_name only if PII is allowed, otherwise username."
+    - "Patient age: prefer age_in_years; if NULL derive from birth_date with date_part('year', age(birth_date))."
+    - "To find a person by name, match the name the user typed with ILIKE '%...%' against first_name || ' ' || COALESCE(middle_name || ' ', '') || last_name (and each name column), never with = on one column; every word the user typed must match."
+
+retrieval:
+  candidate_tables: 30
+  seed_tables: 8
+  max_context_tables: 14
+  max_columns_per_table: 25
+  llm_table_selection: true
+  embeddings: false         # phase 6: dense search over schema text; measured no gain (see docs/BUILD_PLAN.md)
+
+# Phase 4: rule checks after each query; one regeneration, then a caveat if still flagged.
+verify:
+  enabled: true
+
+# Phase 3: concept catalog (config/concepts.generated.yaml, edited through config/concepts.yaml).
+concepts:
+  enabled: true
+  stage_words: [baseline, visit, exam, onexam]
+  max_family_tables: 8
+
+# Phase 5: the rewrite stage runs for every question (intent, requested output, search terms).
+understand:
+  enabled: true
+
+# Phase 2: thumbs up/down (logs/feedback-YYYY-MM.jsonl).
+feedback:
+  enabled: true
+
+security:
+  max_rows: 1000
+  statement_timeout_ms: 15000
+  max_explain_cost: 50000000
+  tenant_filter_scope: non_lookup
+  allow_pii_roles: [pii_viewer, admin]
+
+api:
+  # Origins allowed to call the API from a browser. Not needed when the frontend is served through
+  # the same gateway/proxy as the API (recommended); add e.g. "https://chat.example.com" otherwise.
+  cors_origins: []
+  expose_sql: true
+
+observability:
+  log_dir: logs              # backend/logs: app.log, errors.log, usage-YYYY-MM.jsonl
+  log_level: INFO
+  log_max_mb: 10
+  log_backups: 10
+  usage_tracking: true       # one JSON line per question: tokens, latency, cost, status, ...
+  log_questions: true        # questions may contain patient names; set false if that is not allowed
+  log_sql: true              # result rows are never logged
+  # USD per 1M tokens, used for cost_usd. VERIFY against https://platform.openai.com/pricing
+  # (these gpt-6-luna figures come from third-party price trackers, Dec 2026).
+  pricing:
+    gpt-6-luna: {input: 0.10, cached_input: 0.01, cache_write: 0.125, output: 0.50}
