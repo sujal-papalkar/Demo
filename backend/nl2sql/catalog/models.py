@@ -96,6 +96,7 @@ class Table:
     comment: str | None = None
     kind: str = "table"             # table | view | matview
     row_estimate: int | None = None
+    rows_counted: bool = False       # row_estimate is an exact count (build-catalog counted it)
     # derived
     role: TableRole = TableRole.FACT
     label_column: str | None = None  # human readable column for lookups
@@ -105,6 +106,11 @@ class Table:
     @property
     def fqn(self) -> str:
         return f"{self.schema}.{self.name}"
+
+    @property
+    def is_empty(self) -> bool:
+        """Known to hold no rows (counted at build-catalog time), not merely without statistics."""
+        return self.rows_counted and self.row_estimate == 0
 
     def column(self, name: str) -> Column | None:
         for c in self.columns:

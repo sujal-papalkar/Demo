@@ -28,9 +28,11 @@ class AnthropicLLM:
         self.client = client or anthropic.Anthropic(timeout=cfg.timeout_s, max_retries=2)
 
     def complete_json(self, *, stage: str, system_static: str, prompt: str, schema: dict,
-                      effort: str, usage: Usage, max_tokens: int | None = None) -> dict[str, Any]:
+                      effort: str, usage: Usage, max_tokens: int | None = None,
+                      timeout_s: float | None = None, max_retries: int | None = None) -> dict[str, Any]:
+        model = self.cfg.model_by_stage.get(stage) or self.cfg.model
         params: dict[str, Any] = dict(
-            model=self.cfg.model,
+            model=model,
             max_tokens=max_tokens or self.cfg.max_tokens,
             system=[{"type": "text", "text": system_static, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": prompt}],
@@ -42,6 +44,10 @@ class AnthropicLLM:
             opts["timeout"] = self.cfg.stage_timeout_s[stage]
         if stage in self.cfg.stage_max_retries:
             opts["max_retries"] = self.cfg.stage_max_retries[stage]
+        if timeout_s is not None:            # the question's time limit (orchestrator)
+            opts["timeout"] = min(opts.get("timeout", self.cfg.timeout_s), timeout_s)
+        if max_retries is not None:
+            opts["max_retries"] = min(opts.get("max_retries", max_retries), max_retries)
         if opts and hasattr(client, "with_options"):
             client = client.with_options(**opts)
         try:
@@ -69,7 +75,7 @@ class AnthropicLLM:
         u = resp.usage
         usage.add(stage, u.input_tokens, u.output_tokens,
                   getattr(u, "cache_read_input_tokens", 0) or 0,
-                  getattr(u, "cache_creation_input_tokens", 0) or 0)
+                  getattr(u, "cache_creation_input_tokens", 0) or 0, model=model)
         if resp.stop_reason == "refusal":
             raise LLMError(f"{stage}: the model declined this request")
         if resp.stop_reason == "max_tokens":

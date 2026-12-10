@@ -9,14 +9,16 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import time
+from decimal import Decimal
 import uuid
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 from ..catalog.models import Catalog
 from ..config import Settings
 from ..execution.executor import ExecutionError, Executor, QueryResult
-from ..llm.base import LLMClient, LLMError, Usage
+from ..llm.base import LLMClient, LLMError, QuestionTimeout, Usage
 from ..memory.store import QueryCache, SessionStore, Turn
 from ..retrieval.retriever import SchemaContext, SchemaRetriever
 from ..safety.policy import UserContext
@@ -57,15 +59,41 @@ class ChatResponse:
         return asdict(self)
 
 
+# monotonic deadline of the question being answered in this thread (None = no limit)
+_DEADLINE: ContextVar[float | None] = ContextVar("nl2sql_question_deadline", default=None)
+
+
+def _time_left() -> float | None:
+    d = _DEADLINE.get()
+    return None if d is None else d - time.monotonic()
+
+
+# progress listener of the question being answered in this thread (streaming API); None = nobody listens
+_EVENTS: ContextVar[Callable[[str, Any], None] | None] = ContextVar("nl2sql_question_events", default=None)
+
+
+def _emit(kind: str, data: Any) -> None:
+    cb = _EVENTS.get()
+    if cb is not None:
+        try:
+            cb(kind, data)
+        except Exception as e:                 # a broken listener never breaks the answer
+            log.debug("event listener failed: %s", e)
+
+
 class _Timer:
     def __init__(self):
         self.t: dict[str, float] = {}
+        self.last = ""
 
     def __call__(self, name):
         timer = self
 
         class _C:
             def __enter__(self):
+                if name != timer.last:         # progress for the streaming API ("step" events)
+                    timer.last = name
+                    _emit("step", name)
                 self.s = time.perf_counter()
 
             def __exit__(self, *a):
@@ -98,18 +126,30 @@ class NL2SQLPipeline:
 
     # =================================================================== entry
     def ask(self, question: str, user: UserContext, session_id: str = "default",
-            request_id: str | None = None) -> ChatResponse:
+            request_id: str | None = None, on_event: Callable[[str, Any], None] | None = None) -> ChatResponse:
+        """on_event(kind, data), optional: "step" (stage name) as each stage starts, and "result" (the
+        response with rows, before the written summary) so a client can show the table early."""
         rid = request_id or uuid.uuid4().hex[:16]
         timer, usage = _Timer(), Usage()
         history = self.sessions.history(session_id)
         resp = ChatResponse(status="error", question=question, standalone_question=question)
+        limit = self.s.llm.question_timeout_s
+        token = _DEADLINE.set(time.monotonic() + limit if limit and limit > 0 else None)
+        ev_token = _EVENTS.set(on_event)
         try:
             resp = self._ask(question, user, history, timer, usage)
+        except QuestionTimeout:
+            resp.error = f"[timeout] no answer within {limit:.0f} s"
+            resp.answer = (f"This question took longer than {limit:.0f} seconds, so it was stopped. Try asking "
+                           "for fewer details or name the fields you need (for example: name, age and city).")
         except LLMError as e:          # logged below with the request summary
             resp.error, resp.answer = str(e), "The language model is unavailable right now. Please try again."
         except Exception as e:      # never leak stack traces to users
             log.exception("rid=%s pipeline failure", rid)
             resp.error, resp.answer = type(e).__name__, "Something went wrong while answering this question."
+        finally:
+            _DEADLINE.reset(token)
+            _EVENTS.reset(ev_token)
         resp.timings_ms = {**timer.t, "total": round(sum(timer.t.values()), 1)}
         resp.request_id = rid
         resp.usage = {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
@@ -123,7 +163,9 @@ class NL2SQLPipeline:
             question=question, standalone_question=resp.standalone_question, sql=resp.sql,
             tables=resp.tables, result_columns=resp.columns,
             result_preview=QueryResult(resp.columns, resp.rows[:6], False, 0).preview(6) if resp.columns else "",
-            row_count=resp.row_count, status=resp.status))
+            row_count=resp.row_count, status=resp.status,
+            clarifying_question=(resp.clarifying_question or "") if resp.status == "clarify" else "",
+            options=list(resp.options) if resp.status == "clarify" else []))
         log.info("rid=%s user=%s status=%s cached=%s attempts=%s ms=%s tokens_in=%s cached_in=%s tokens_out=%s "
                  "cost_usd=%s tables=%s", rid, user.user_id, resp.status, resp.cached, resp.attempts,
                  resp.timings_ms.get("total"), usage.input_tokens, usage.cache_read_tokens,
@@ -134,13 +176,32 @@ class NL2SQLPipeline:
             self.tracker.record(request_id=rid, session_id=session_id, user=user, resp=resp, usage=usage)
         return resp
 
+    def _complete(self, **kw) -> dict:
+        """A model call within the question's time limit: it gets at most the time left (retries only
+        while they still fit); with too little time left it is not started."""
+        left = _time_left()
+        if left is not None:
+            if left < self.s.llm.min_call_s:
+                raise QuestionTimeout(f"{kw['stage']}: time limit reached")
+            cfg = self.s.llm
+            timeout = min(cfg.stage_timeout_s.get(kw["stage"], cfg.timeout_s), left)
+            kw["timeout_s"] = timeout
+            kw["max_retries"] = min(cfg.stage_max_retries.get(kw["stage"], 2), max(0, int(left // timeout) - 1))
+        try:
+            return self.llm.complete_json(**kw)
+        except LLMError as e:
+            left = _time_left()
+            if left is not None and left < self.s.llm.min_call_s and not isinstance(e, QuestionTimeout):
+                raise QuestionTimeout(f"{kw['stage']}: time limit reached") from e
+            raise
+
     def _ask(self, question, user, history, timer, usage) -> ChatResponse:
         cfg = self.s
         # ---------------------------------------------------------- 1 rewrite + understanding
         standalone, builds_on_prev, r = question, False, {}
         if history or cfg.understand.enabled:
             with timer("rewrite"):
-                r = self.llm.complete_json(
+                r = self._complete(
                     stage="rewrite", system_static=P.REWRITE_SYSTEM, schema=P.REWRITE_SCHEMA,
                     effort=cfg.llm.effort_rewrite, usage=usage, max_tokens=2000,
                     prompt=(P.history_block(history) if history else "CONVERSATION: (none)")
@@ -165,15 +226,20 @@ class NL2SQLPipeline:
 
         # ---------------------------------------------------------- 3 retrieval
         with timer("retrieve"):
-            cands, value_hits, examples = self.retriever.candidates(search_text)
+            cands, value_hits, examples = self.retriever.candidates(search_text,
+                                                                     terms=understood.get("search_terms"))
+            if not user.can_see_pii(self.s.security.allow_pii_roles):   # never confirm a name exists
+                value_hits = [h for h in value_hits if h.source != "name"]
             prev_tables = [t for turn in history[-1:] for t in turn.tables] if builds_on_prev else []
         selected = self.retriever.default_seeds(cands)
         if cfg.retrieval.llm_table_selection and cands:
             with timer("select"):
-                sel = self.llm.complete_json(
+                sel = self._complete(
                     stage="select", system_static=P.SELECT_SYSTEM, schema=P.SELECT_SCHEMA,
                     effort=cfg.llm.effort_select, usage=usage, max_tokens=4000,
                     prompt=f"QUESTION: {standalone}\n\n"
+                           + (f"DATABASE WORDS: {', '.join(understood['search_terms'])}\n\n"
+                              if understood.get("search_terms") else "")
                            + (f"{defs}\n\n" if (defs := self._terms(standalone)) else "")
                            + f"CANDIDATE TABLES:\n{P.candidates_block(cands, self.catalog)}")
             valid = {c.fqn for c in cands}
@@ -224,7 +290,11 @@ class NL2SQLPipeline:
         return P.terms_block(glossary.define(question)) if glossary else ""
 
     def _can_recheck(self, state: dict, attempt: int, usage: Usage) -> bool:
-        """One verification-driven regeneration per question, only while the budgets allow it."""
+        """One verification-driven regeneration per question, only while the budgets allow it: the
+        call budget, and the time limit (a second try is expected to take as long as the first)."""
+        left = _time_left()
+        if left is not None and left < state.get("generate_s", 0.0) + self.s.llm.min_call_s:
+            return False
         return (self.s.verify.enabled and not state["verified"] and attempt < state["max_attempts"]
                 and usage.calls < self.s.llm.max_llm_calls - 1)
 
@@ -232,6 +302,7 @@ class NL2SQLPipeline:
         """Record a failed check, give the model the problem, and add the tables the check found."""
         state["verified"] = True
         resp.checks.append(issue.kind)
+        resp.checks.extend(issue.also)
         feedback.append(issue.message)
         ctx = state["ctx"]
         extra = [t for t in issue.add_tables if t in self.catalog.tables and t not in ctx.tables]
@@ -260,11 +331,14 @@ class NL2SQLPipeline:
                 log.info("call budget reached (%d calls): no further repair", usage.calls)
                 break                      # keep one call for the answer; give up on repairs
             resp.attempts = attempt
+            started = time.monotonic()
             with timer("generate"):
-                g = self.llm.complete_json(
+                g = self._complete(
                     stage="generate" if attempt == 1 else "repair", system_static=self.generate_system,
                     prompt=self._generate_prompt(ctx, question, history, feedback, user, resp.understood),
-                    schema=P.GENERATE_SCHEMA, effort=self.s.llm.effort_generate, usage=usage)
+                    schema=P.GENERATE_SCHEMA, usage=usage,
+                    effort=self.s.llm.effort_generate if attempt == 1 else self.s.llm.effort_repair)
+            state.setdefault("generate_s", time.monotonic() - started)     # how long a try takes
             resp.assumptions = [a for a in g.get("assumptions", []) if a]
             if g["status"] == "clarify":
                 resp.status = "clarify"
@@ -273,8 +347,13 @@ class NL2SQLPipeline:
                 resp.answer = resp.clarifying_question
                 return resp
             if g["status"] == "unanswerable":
-                issue = (self.verifier.unanswerable_with_matches(ctx.value_hits)
-                         if self._can_recheck(state, attempt, usage) else None)
+                issue = None
+                if self._can_recheck(state, attempt, usage):
+                    self.verifier.executor, self.verifier.validator = self.executor, self.validator
+                    with timer("verify"):
+                        issue = (self.verifier.unanswerable_with_matches(ctx.value_hits)
+                                 or self.verifier.unanswerable_text_leads(question, ctx.value_hits,
+                                                                          ctx.tables, user))
                 if issue:
                     self._recheck(state, resp, feedback, question, issue)
                     continue
@@ -292,6 +371,14 @@ class NL2SQLPipeline:
                         resp.status, resp.answer, resp.error = "error", e.message, f"[{e.kind}] {e.message}"
                         return resp
                     feedback.append(e.for_llm())
+                    continue
+            # meaning checks that need no data (joins, count vs list): fix before running the query
+            if self._can_recheck(state, attempt, usage):
+                pre = self.verifier.before_execution(vq.sql, resp.understood.get("intent", ""))
+                if pre:
+                    pre.message += "\nPrevious SQL:\n" + vq.sql
+                    resp.sql = vq.sql
+                    self._recheck(state, resp, feedback, question, pre)
                     continue
             result = self._execute_and_answer(resp, vq, feedback, question, user, timer, usage, cache_key,
                                               state=state)
@@ -344,8 +431,15 @@ class NL2SQLPipeline:
             resp.assumptions.append("Results are limited to the clinics you have access to.")
         if cache_key and not resp.cached:
             self.cache.put(cache_key, vq)
+        why: list[str] = []
+        left = _time_left()
+        if res.row_count == 0 and (left is None or left > self.s.llm.min_call_s):
+            with timer("verify"):                  # a few read-only counts: which step left no rows
+                self.verifier.executor, self.verifier.validator = self.executor, self.validator
+                why = self.verifier.explain_empty(vq.sql, user)
+        _emit("result", resp)                      # the table is ready; the summary follows
         with timer("answer"):
-            resp.answer = self._answer(question, resp, res, usage)
+            resp.answer = self._answer(question, resp, res, usage, why)
         resp.status = "ok"
         return resp
 
@@ -356,13 +450,25 @@ class NL2SQLPipeline:
         understood = understood or {}
         if res.row_count == 0:
             return v.empty_result(vq.sql, ctx.value_hits, user, question)
+        if self._all_zero(res):                    # a count of 0: same leads as an empty answer
+            return v.empty_result(vq.sql, ctx.value_hits, user, question, zero=True)
         return (v.other_sources(vq.sql, ctx.value_hits, question)
+                or v.module_values(vq.sql, question, user)
                 or v.unused_values(vq.sql, ctx.value_hits)
                 or v.fan_out(vq.sql, understood.get("intent", ""))
                 or v.impossible_count(vq.sql, res.columns, res.rows, user)
                 or v.missing_names(question, res.columns, res.row_count,
                                    user.can_see_pii(self.s.security.allow_pii_roles),
                                    understood.get("requested_output", "")))
+
+    @staticmethod
+    def _all_zero(res: QueryResult) -> bool:
+        """One row whose values are all numbers equal to 0 (a count or sum of nothing)."""
+        if res.row_count != 1 or not res.rows:
+            return False
+        vals = list(res.rows[0])
+        return bool(vals) and all(isinstance(x, (int, float, Decimal)) and not isinstance(x, bool) and x == 0
+                                  for x in vals)
 
     @staticmethod
     def _data_quality_notes(res: QueryResult) -> list[str]:
@@ -385,16 +491,19 @@ class NL2SQLPipeline:
                 notes.append(f"{dups} duplicate rows in the result.")
         return notes[:5]
 
-    def _answer(self, question: str, resp: ChatResponse, res: QueryResult, usage: Usage) -> str:
+    def _answer(self, question: str, resp: ChatResponse, res: QueryResult, usage: Usage,
+                why: list[str] | None = None) -> str:
         if res.row_count == 0:
-            return "No matching records were found." + (
+            return "No matching records were found." + (f" Why: {' '.join(why)}" if why else "") + (
                 f" Assumptions: {'; '.join(resp.assumptions)}" if resp.assumptions else "")
         if res.row_count == 1 and len(res.columns) == 1:
             return f"{res.columns[0]}: {res.rows[0][0]}"
-        if len(res.columns) > self.s.llm.answer_max_columns or usage.calls >= self.s.llm.max_llm_calls:
+        left = _time_left()
+        if (len(res.columns) > self.s.llm.answer_max_columns or usage.calls >= self.s.llm.max_llm_calls
+                or (left is not None and left < self.s.llm.min_call_s * 2)):
             return self._plain_answer(resp, res)
         try:
-            out = self.llm.complete_json(
+            out = self._complete(
                 stage="answer", system_static=P.ANSWER_SYSTEM, schema=P.ANSWER_SCHEMA,
                 effort=self.s.llm.effort_answer, usage=usage, max_tokens=2000,
                 prompt=(f"QUESTION: {question}\nASSUMPTIONS: {resp.assumptions}\n"

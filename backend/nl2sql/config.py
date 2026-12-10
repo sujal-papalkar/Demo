@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from dotenv import load_dotenv
@@ -37,6 +38,10 @@ class LLMCfg(BaseModel):
     effort_select: str = "low"
     effort_generate: str = "high"
     effort_answer: str = "low"
+    effort_repair: str = "medium"         # a regeneration after a failed check: faster than the first try
+    # a different (faster) model for some stages, e.g. {"answer": "gpt-5.4-mini"}; empty = `model` for all.
+    # Give each model a price under observability.pricing so cost_usd stays correct.
+    model_by_stage: dict[str, str] = {}
     max_tokens: int = 16000
     reasoning_effort: bool = True         # send effort_* as reasoning effort (turn off for non-reasoning models)
     server_side_fallback: bool = True     # anthropic only: re-run declined requests on a fallback model
@@ -48,6 +53,11 @@ class LLMCfg(BaseModel):
     # hard cap on model calls for one question (rewrite + select + generate + repairs + answer).
     # Repairs stop when only the answer call is left; the answer falls back to plain text at the cap.
     max_llm_calls: int = 6
+    # wall-clock limit for one question (all model calls together); 0 = none. Model calls get at most
+    # the time left, a regeneration is skipped when the first try took longer than the time left, and
+    # the answer summary falls back to plain text.
+    question_timeout_s: float = 60.0
+    min_call_s: float = 3.0               # do not start a model call with less time than this left
 
 
 class MetadataCfg(BaseModel):
@@ -64,6 +74,8 @@ class MetadataCfg(BaseModel):
     # time instead: read-only, bounded rows per column, a per-query timeout, PII/secret columns skipped.
     sample_text_values: bool = True
     sample_rows: int = 10000
+    count_rows: bool = True          # count tables Postgres has no statistics for (no ANALYZE needed)
+    count_rows_cap: int = 100000
     sample_max_values: int = 20
     sample_timeout_ms: int = 3000
     system_table_patterns: list[str] = ["alembic_version", "*_audit", "audit_*", "redis_*", "*_failed_event"]
@@ -84,15 +96,34 @@ class MetadataCfg(BaseModel):
 
 
 class RetrievalCfg(BaseModel):
+    person_names: bool = True        # find people the question names (patients, staff) -> their table
+    person_name_columns: list[str] = ["first_name", "middle_name", "last_name"]
+    person_names_ttl_s: float = 600.0
     candidate_tables: int = 30            # broad lexical/semantic recall pool
     seed_tables: int = 8                  # after (optional) LLM selection
     max_context_tables: int = 14
     max_columns_per_table: int = 25
     llm_table_selection: bool = True      # LLM prunes the candidate pool to what is needed
     examples_k: int = 3
+    examples_min_overlap: float = 0.5   # share of an example's words the question must contain
     embeddings: bool = False              # optional dense retrieval over schema text (phase 6)
     embedding_model: str = "text-embedding-3-small"
     embedding_cache_dir: str = "data"     # embeddings-<catalog version>.json, rebuilt when the schema changes
+    # Vector similarity over lookup-list labels (reference vocabulary only, never patient data):
+    # finds stored names that mean what the question says without sharing a word with it
+    semantic_values: bool = False
+    semantic_value_k: int = 6                  # labels added per question at most
+    semantic_value_min_similarity: float = 0.47   # cosine; below this nothing is added (measured: noise <= 0.465)
+    semantic_value_relative: float = 0.8       # keep labels within this share of the best similarity
+    semantic_value_dimensions: int = 256       # shorter vectors: fast search without numpy
+    # Run the independent searches at the same time (the embedding calls are network-bound)
+    parallel_search: bool = True
+    # Re-order the fused candidates by meaning before the LLM picks tables: cosine between the
+    # question and each table's card (name, role, description, column names - schema text only)
+    rerank: bool = False
+    rerank_pool: int = 45                 # fused candidates re-scored; the best candidate_tables are kept
+    rerank_weight: float = 0.3            # share of the final score that comes from meaning (rest: fusion)
+    rerank_dimensions: int = 256
     # Stored-value grounding: free-text columns are noisy, so they are not indexed
     value_index_exclude_columns: list[str] = ["description", "*_description", "desc", "remarks", "*_remarks",
                                               "notes", "*_notes", "comment", "comments", "*_comment*",
@@ -121,6 +152,14 @@ class VerifyCfg(BaseModel):
     probe_values: bool = True             # live, read-only lookup of stored values for empty results
     probe_max_filters: int = 4
     probe_limit: int = 8
+    # empty result from tables that hold no rows: look for the question's term in free-text columns
+    # of tables that do have data (read-only, one bounded probe per table)
+    text_lead_columns: list[str] = ["remark", "remarks", "*_remark", "*_remarks", "comment", "comments",
+                                    "*_comment", "note", "notes", "*_notes", "reason", "*_reason",
+                                    "details", "*_details"]
+    text_lead_max_tables: int = 15
+    text_lead_generic_words: list[str] = ["baseline", "visit", "exam", "onexam", "master", "mapping", "map",
+                                          "patient", "history", "details", "detail", "record", "records"]
 
 
 class ConceptsCfg(BaseModel):
@@ -172,6 +211,24 @@ class ApiCfg(BaseModel):
     expose_sql: bool = True
 
 
+class AuthCfg(BaseModel):
+    """Who the caller is.
+
+    gateway  the main application's gateway authenticates the user and forwards X-User-* headers
+             together with the shared X-Gateway-Token (NL2SQL_GATEWAY_TOKEN).
+    session  the browser's own login is checked with the main application: the request's cookie /
+             Authorization header is sent to session_url (its "who am I" endpoint) and the returned
+             user's id, roles, hospital and clinics are used."""
+    mode: Literal["gateway", "session"] = "gateway"
+    session_url: str = ""                 # e.g. https://<main app api>/auth/me
+    forward_headers: list[str] = ["cookie", "authorization"]
+    timeout_s: float = 5.0
+    cache_seconds: int = 60               # a confirmed login is reused this long (0 = ask every time)
+    # main-application role -> chatbot roles (admin, pii_viewer, ...); unmapped roles are kept,
+    # lowercased. Only roles mapped to "admin" may see every clinic.
+    role_map: dict[str, list[str]] = {}
+
+
 class ModelPrice(BaseModel):
     """USD per 1M tokens."""
     input: float
@@ -203,6 +260,7 @@ class Settings(BaseSettings):
     understand: UnderstandCfg = Field(default_factory=UnderstandCfg)
     feedback: FeedbackCfg = Field(default_factory=FeedbackCfg)
     api: ApiCfg = Field(default_factory=ApiCfg)
+    auth: AuthCfg = Field(default_factory=AuthCfg)
     observability: ObservabilityCfg = Field(default_factory=ObservabilityCfg)
 
     def path(self, rel: str) -> Path:

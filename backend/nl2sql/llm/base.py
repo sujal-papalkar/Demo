@@ -21,8 +21,11 @@ class Usage:
     reasoning_tokens: int = 0
     calls: int = 0
     by_stage: dict[str, dict[str, int]] = field(default_factory=dict)
+    # tokens per model when stages use different models: model -> [input, cache read, cache write, output]
+    by_model: dict[str, list[int]] = field(default_factory=dict)
 
-    def add(self, stage: str, inp: int, out: int, cread: int = 0, cwrite: int = 0, reasoning: int = 0) -> None:
+    def add(self, stage: str, inp: int, out: int, cread: int = 0, cwrite: int = 0, reasoning: int = 0,
+            model: str | None = None) -> None:
         self.input_tokens += inp
         self.output_tokens += out
         self.cache_read_tokens += cread
@@ -34,6 +37,9 @@ class Usage:
         s["cached"] += cread
         s["output"] += out
         s["calls"] += 1
+        if model:
+            m = self.by_model.setdefault(model, [0, 0, 0, 0])
+            m[0] += inp; m[1] += cread; m[2] += cwrite; m[3] += out
 
     @property
     def total_input(self) -> int:
@@ -42,9 +48,15 @@ class Usage:
 
 class LLMClient(Protocol):
     def complete_json(self, *, stage: str, system_static: str, prompt: str, schema: dict,
-                      effort: str, usage: Usage, max_tokens: int | None = None) -> dict[str, Any]:
-        """system_static: stable instructions (prompt-cached); prompt: per-request content."""
+                      effort: str, usage: Usage, max_tokens: int | None = None,
+                      timeout_s: float | None = None, max_retries: int | None = None) -> dict[str, Any]:
+        """system_static: stable instructions (prompt-cached); prompt: per-request content;
+        timeout_s / max_retries: limits for this call (the question's time limit)."""
         ...
+
+
+class QuestionTimeout(LLMError):
+    """The question's time limit (llm.question_timeout_s) ran out before or during a model call."""
 
 
 class FakeLLM:
@@ -54,7 +66,8 @@ class FakeLLM:
         self.handlers = handlers
         self.calls: list[tuple[str, str]] = []
 
-    def complete_json(self, *, stage, system_static, prompt, schema, effort, usage, max_tokens=None):
+    def complete_json(self, *, stage, system_static, prompt, schema, effort, usage, max_tokens=None,
+                      timeout_s=None, max_retries=None):
         self.calls.append((stage, prompt))
         usage.add(stage, len(prompt) // 4, 50)
         if stage not in self.handlers:

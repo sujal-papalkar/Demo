@@ -98,12 +98,14 @@
   category: aggregate
   question: Most common comorbidities among RAC patients
   tables:
+  - rac.rac_baseline_comorbidities
   - rac.rac_visit_comorbidities
   - public.comorbidity_master
   gold_sql: |
-    SELECT c.name, COUNT(DISTINCT vc.patient_id) AS patients FROM rac.rac_visit_comorbidities vc
-    JOIN public.comorbidity_master c ON c.id = vc.comorbidity_id
-    WHERE vc.is_active = true GROUP BY c.name ORDER BY patients DESC LIMIT 100
+    SELECT c.name, COUNT(DISTINCT k.patient_id) AS patients FROM (
+      SELECT x.patient_id, x.comorbidity_id FROM rac.rac_baseline_comorbidities x WHERE x.is_active = true
+      UNION SELECT x.patient_id, x.comorbidity_id FROM rac.rac_visit_comorbidities x WHERE x.is_active = true
+    ) k JOIN public.comorbidity_master c ON c.id = k.comorbidity_id GROUP BY c.name
 - id: t01
   category: temporal
   question: How many RAC visits happened in each month of 2025?
@@ -278,13 +280,15 @@
   - Top 10 most prescribed medicine brands in DWC visits
   question: What about RAC current medicines?
   tables:
+  - rac.rac_baseline_current_medicines
   - rac.rac_visit_current_medicines
   - public.medicine_brand_master
   order_matters: true
   gold_sql: |
-    SELECT b.name, COUNT(*) AS n FROM rac.rac_visit_current_medicines m
-    JOIN public.medicine_brand_master b ON b.id = m.brand_name_id
-    WHERE m.is_active = true GROUP BY b.name ORDER BY n DESC LIMIT 10
+    SELECT b.name, COUNT(*) AS n FROM (
+      SELECT m.brand_name_id FROM rac.rac_baseline_current_medicines m WHERE m.is_active = true
+      UNION ALL SELECT m.brand_name_id FROM rac.rac_visit_current_medicines m WHERE m.is_active = true
+    ) k JOIN public.medicine_brand_master b ON b.id = k.brand_name_id GROUP BY b.name ORDER BY n DESC LIMIT 10
 - id: z01
   category: unanswerable
   question: What is the hospital's monthly revenue from pharmacy sales?
@@ -734,7 +738,7 @@
   - public.patient_master
   - public.patient_address_master
   gold_sql: |
-    SELECT COUNT(DISTINCT p.id) AS patients FROM public.patient_master p
+    SELECT DISTINCT p.id AS patient_id FROM public.patient_master p
     WHERE p.is_active = true AND p.id IN (SELECT a.patient_id FROM public.patient_address_master a WHERE a.is_active = true AND TRIM(a.city) ILIKE '%pune%')
   roles:
   - admin
@@ -1150,7 +1154,7 @@
   tables:
   - public.patient_address_master
   gold_sql: SELECT COUNT(DISTINCT a.patient_id) AS n FROM public.patient_address_master a WHERE a.is_active = true
-    AND TRIM(a.city) ILIKE 'mumbai'
+    AND TRIM(a.city) ILIKE '%mumbai%'
 - id: b37
   category: followup
   question: Only those older than 45

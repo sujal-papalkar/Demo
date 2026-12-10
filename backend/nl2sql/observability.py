@@ -82,13 +82,23 @@ class UsageTracker:
         self.provider, self.model = settings.llm.provider, settings.llm.model
         self.price = price_for(self.cfg, self.model)
         self._lock = threading.Lock()
-        if self.price is None:
-            log.warning("no price configured for model %r: cost_usd will be null "
-                        "(add it under observability.pricing in settings.yaml)", self.model)
+        for m in dict.fromkeys([self.model, *settings.llm.model_by_stage.values()]):
+            if price_for(self.cfg, m) is None:
+                log.warning("no price configured for model %r: cost_usd will be null "
+                            "(add it under observability.pricing in settings.yaml)", m)
 
     def cost(self, usage) -> float | None:
-        return cost_usd(self.price, usage.input_tokens, usage.cache_read_tokens,
-                        usage.cache_write_tokens, usage.output_tokens)
+        by_model = getattr(usage, "by_model", None)
+        if not by_model:                          # fake clients and single-model runs
+            return cost_usd(self.price, usage.input_tokens, usage.cache_read_tokens,
+                            usage.cache_write_tokens, usage.output_tokens)
+        total = 0.0
+        for m, (inp, cread, cwrite, out) in by_model.items():
+            c = cost_usd(price_for(self.cfg, m), inp, cread, cwrite, out)
+            if c is None:
+                return None
+            total += c
+        return round(total, 8)
 
     def record(self, *, request_id: str, session_id: str, user, resp, usage) -> dict[str, Any]:
         now = dt.datetime.now().astimezone()      # local time with offset, same clock as app.log
@@ -122,6 +132,7 @@ class UsageTracker:
             "sql": resp.sql if self.cfg.log_sql else None,
             "provider": self.provider,
             "model": self.model,
+            "models": sorted(getattr(usage, "by_model", {}) or {}) or None,
             "llm_calls": usage.calls,
             "input_tokens": usage.input_tokens,
             "cached_input_tokens": usage.cache_read_tokens,

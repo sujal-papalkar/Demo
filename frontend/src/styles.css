@@ -259,3 +259,4 @@ tbody tr:last-child td { border-bottom: 0; }
   border-radius: 6px; background: transparent; color: var(--text); min-width: 200px; }
 .feedback-error { color: var(--danger, #c0392b); margin-left: 6px; }
 .feedback-done { margin-right: 4px; }
+.summary-pending { display: flex; align-items: center; gap: 10px; }

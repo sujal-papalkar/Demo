@@ -101,7 +101,7 @@ def test_understanding_terms_reach_retrieval_and_the_prompt(settings, catalog, r
         "rewrite": lambda p: {"standalone_question": "q", "is_followup": False, "builds_on_previous_sql": False,
                               "intent": "count", "requested_output": "number of records",
                               "search_terms": [value]},
-        "generate": lambda p: seen.setdefault("prompt", p) and _gen("SELECT 1 AS n"),
+        "generate": lambda p: seen.setdefault("prompt", p) and _gen("SELECT COUNT(1) AS n"),
         "answer": lambda p: {"answer": "ok"}})
     r = NL2SQLPipeline(s, catalog, retriever, llm, None).ask("how many zzqx", ADMIN, "u1")
     assert r.understood["search_terms"] == [value] and r.understood["intent"] == "count"
@@ -199,3 +199,80 @@ def test_cached_embedder_caches_schema_text_only(tmp_path):
     assert e2.embed(["a", "bb"]) == [[1.0], [2.0]] and Inner.calls == 1     # from disk
     e2.embed(["question"])                                                   # not cached
     assert "question" not in (tmp_path / "emb.json").read_text() and Inner.calls == 2
+
+
+# ------------------------------------------------------------------ word roots, vector similarity
+def test_by_root_finds_stored_values_sharing_a_word_root(retriever):
+    vi = retriever.values
+    pick = next((e, w) for e in vi.entries for w in e[3]
+                if len(w) >= 7 and w.isalpha() and not vi.is_schema_word(w)
+                and len(vi.by_root([w[:5] + "qqx"])) <= 12)
+    (fqn, col, val, _), word = pick
+    hits = vi.by_root([word[:5] + "qqx"])                 # another word with the same root
+    assert any(h.value == val and h.source == "root" for h in hits)
+    assert vi.by_root(["zzqxv"]) == []
+
+
+class _FakeEmbedder:
+    """'zzqx' in a text points the same way as the first label; everything else is orthogonal."""
+    def __init__(self, first):
+        self.first = first
+
+    def embed(self, texts):
+        return [[1.0, 0.0] if ("zzqx" in t.lower() or t == self.first) else [0.0, 1.0] for t in texts]
+
+
+def _semantic_retriever(settings, catalog, retriever):
+    from nl2sql.retrieval.embeddings import SemanticValueIndex
+    from nl2sql.retrieval.retriever import SchemaRetriever
+    lk = next(catalog.tables[f] for f in retriever.used_by
+              if catalog.tables[f].label_column and catalog.tables[f].column(catalog.tables[f].label_column).sample_values)
+    vals = lk.column(lk.label_column).sample_values[:3]
+    idx = SemanticValueIndex(_FakeEmbedder(vals[0]), [(lk.fqn, lk.label_column, v) for v in vals])
+    r = SchemaRetriever(catalog, settings.retrieval, retriever.glossary, semantic_values=idx)
+    return r, lk, vals[0]
+
+
+def test_semantic_values_reach_candidates_and_context(settings, catalog, retriever):
+    r, lk, value = _semantic_retriever(settings, catalog, retriever)
+    cands, hits, _ = r.candidates("how many zzqx")
+    sem = [h for h in hits if h.source == "semantic"]
+    assert [h.value for h in sem] == [value]              # the orthogonal labels are not added
+    assert any(t in {c.fqn for c in cands} for t in r.used_by[lk.fqn])
+    ctx = r.build_context("how many zzqx", [r.used_by[lk.fqn][0]], hits, [])
+    assert "CLOSE IN MEANING" in ctx.render() and value in ctx.render()
+    v = ResultVerifier(catalog, r, settings.verify)
+    assert v.unused_values("SELECT 1", hits) is None      # similarity never counts as naming a value
+
+
+def test_empty_result_offers_related_stored_values(settings, catalog, retriever):
+    r, lk, value = _semantic_retriever(settings, catalog, retriever)
+    _, hits, _ = r.candidates("how many zzqx")
+    v = ResultVerifier(catalog, r, settings.verify)
+    lines, tables = v.related_values("SELECT 1 WHERE 'qqq' = 'qqq'", hits, "how many zzqx")
+    assert any(value in ln for ln in lines) and lk.fqn in tables
+    assert set(r.used_by[lk.fqn][:1]) <= set(tables)
+
+
+# ------------------------------------------------------------------ checks before execution
+def test_unknown_joins_flags_joins_without_a_relationship(settings, catalog, retriever):
+    p, c, fk = _parent_child(catalog)
+    pk = p.primary_key[0]
+    v = ResultVerifier(catalog, retriever, settings.verify)
+    good = f"SELECT 1 FROM {c.fqn} b JOIN {p.fqn} a ON b.{fk.columns[0]} = a.{pk}"
+    assert v.unknown_joins(good) is None
+    other = next((x.name for x in c.columns if x.name not in (fk.columns[0], pk) and not x.is_array
+                  and not any(f.columns == [x.name] for f in c.foreign_keys)), None)
+    if other is None:
+        pytest.skip("no plain column to misuse")
+    assert v.unknown_joins(good.replace(f"b.{fk.columns[0]}", f"b.{other}")).kind == "unknown_join"
+
+
+def test_intent_mismatch_count_versus_list(settings, catalog, retriever):
+    t = next(t for t in catalog if t.role.value == "fact")
+    col = t.columns[0].name
+    v = ResultVerifier(catalog, retriever, settings.verify)
+    assert v.intent_mismatch(f"SELECT a.{col} FROM {t.fqn} a", "count").kind == "intent_mismatch"
+    assert v.intent_mismatch(f"SELECT COUNT(DISTINCT a.{col}) FROM {t.fqn} a", "count") is None
+    assert v.intent_mismatch(f"SELECT COUNT(*) FROM {t.fqn} a", "list").kind == "intent_mismatch"
+    assert v.intent_mismatch(f"SELECT a.{col}, COUNT(*) FROM {t.fqn} a GROUP BY a.{col}", "list") is None

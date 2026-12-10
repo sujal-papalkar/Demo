@@ -1,0 +1,94 @@
+# Questions that name a condition by meaning, not by its stored name (cardiac -> Cardiology,
+# blood cancer -> leukemia). Answer keys verified read-only against the data on 2026-12-07.
+# Note: patient 12's diagnosis row has disease group 'Cardiology' but type 'Autoimmune Hepatitis'
+# (looks like a data-entry mismatch); g01/g02 count the group, g05 counts the type.
+
+- id: g01
+  category: meaning
+  question: Which patients have a cardiac problem?
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  gold_sql: |
+    SELECT DISTINCT k.patient_id FROM (
+      SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+    ) k
+- id: g02
+  category: meaning
+  question: list heart patients
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  gold_sql: |
+    SELECT DISTINCT k.patient_id FROM (
+      SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(heart|cardi|coronary|myocard|angina)' OR g.name ~* 'cardiolog')
+      UNION SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(heart|cardi|coronary|myocard|angina)'
+    ) k
+- id: g03
+  category: meaning
+  question: Which patients have blood cancer?
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  gold_sql: |
+    SELECT DISTINCT k.patient_id FROM (
+      SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(leuk|lymphoma|myeloma)')
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(leuk|lymphoma|myeloma)')
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(leuk|lymphoma|myeloma)')
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(leuk|lymphoma|myeloma)')
+    ) k
+- id: g04
+  category: meaning
+  question: Which patients have kidney problems?
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  gold_sql: |
+    SELECT DISTINCT k.patient_id FROM (
+      SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(kidney|renal|nephr)')
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(kidney|renal|nephr)')
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(kidney|renal|nephr)')
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(kidney|renal|nephr)')
+      UNION SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(kidney|renal|nephr)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(kidney|renal|nephr)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(kidney|renal|nephr)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(kidney|renal|nephr)'
+    ) k
+- id: g05
+  category: meaning
+  question: Which patients have liver disease?
+  tables:
+  - rac.rac_baseline_allopathy_diagnosis
+  - dwc.dwc_baseline_allopathy_diagnosis
+  - rac.rac_baseline_comorbidities
+  - dwc.dwc_baseline_comorbidities
+  gold_sql: |
+    SELECT DISTINCT k.patient_id FROM (
+      SELECT d.patient_id FROM rac.rac_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(liver|hepat|cirrho)')
+      UNION SELECT d.patient_id FROM dwc.dwc_baseline_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(liver|hepat|cirrho)')
+      UNION SELECT d.patient_id FROM rac.rac_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(liver|hepat|cirrho)')
+      UNION SELECT d.patient_id FROM dwc.dwc_visit_allopathy_diagnosis d LEFT JOIN public.disease_type_master t ON t.id = d.disease_type_id LEFT JOIN public.disease_group_master g ON g.id = d.disease_group_id WHERE d.is_active = true AND (t.name ~* '(liver|hepat|cirrho)')
+      UNION SELECT x.patient_id FROM rac.rac_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(liver|hepat|cirrho)'
+      UNION SELECT x.patient_id FROM dwc.dwc_baseline_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(liver|hepat|cirrho)'
+      UNION SELECT x.patient_id FROM rac.rac_visit_comorbidities x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(liver|hepat|cirrho)'
+      UNION SELECT x.patient_id FROM dwc.dwc_visit_comorbidity x JOIN public.comorbidity_master c ON c.id = x.comorbidity_id WHERE x.is_active = true AND c.name ~* '(liver|hepat|cirrho)'
+    ) k

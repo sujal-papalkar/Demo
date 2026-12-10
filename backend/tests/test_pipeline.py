@@ -73,7 +73,8 @@ def test_repair_after_hallucinated_column(settings, catalog, retriever):
         "select": selector(["dwc.dwc_lifestyle_sleep", "public.sleep_type_master"]),
         "generate": lambda p: next(attempts), "repair": lambda p: next(attempts),
         "answer": lambda p: {"answer": "ok"},
-    }, [QueryResult(["sleep_type_name", "count"], [["Sound", 4], ["Disturbed", 2]], False, 1.0)])
+    }, [QueryResult(["sleep_type_name", "count"], [["Sound", 4], ["Disturbed", 2]], False, 1.0),
+        QueryResult(["n"], [[0]], False, 1.0)])      # module-value probe: no rows of other clinics
     r = pipe.ask("sleep types of DWC patients", ADMIN, "s2")
     assert r.status == "ok" and r.attempts == 2
     repair_prompt = next(p for s, p in llm.calls if s == "repair")
@@ -228,3 +229,110 @@ def test_missing_claude_credentials_give_a_clear_error():
     llm = AnthropicLLM(LLMCfg(), client=fake)
     with pytest.raises(LLMError, match="ANTHROPIC_API_KEY"):
         llm.complete_json(stage="select", system_static="s", prompt="p", schema={}, effort="low", usage=Usage())
+
+
+class CountingExecutor:
+    """Empty-result explanation tests: the query and every probe are answered by rules on the SQL."""
+    def __init__(self, rules):
+        self.rules, self.sql = rules, []          # [(substring, rows)], first match wins; default 0 rows
+
+    def run(self, sql, max_rows):
+        self.sql.append(sql)
+        flat = " ".join(sql.split())
+        for needle, rows in self.rules:
+            if needle in flat:
+                return QueryResult(["n"], rows, False, 1.0)
+        return QueryResult(["n"], [[0]] if "COUNT(" in flat.upper() else [], False, 1.0)
+
+    def explain_cost(self, sql):
+        return 1.0
+
+
+def test_genuine_empty_result_is_not_regenerated_and_is_explained(settings, catalog, retriever):
+    sql = ("SELECT p.id FROM public.patient_master p WHERE p.is_active = true AND p.gender = 'Female' "
+           "AND p.age_in_years BETWEEN 40 AND 65 ORDER BY p.id LIMIT 100")
+    pipe, llm, _ = make(settings, catalog, retriever, {
+        "select": selector(["public.patient_master"]), "generate": lambda p: gen(sql)})
+    pipe.executor = CountingExecutor([
+        ("ORDER BY", []),                                         # the query itself: 0 rows
+        ("ILIKE '%Female%'", [["Female"]]),                        # probe: the filter value is stored
+        ("BETWEEN 40 AND 65", [[0]]),                              # counts: nothing once age is applied
+        ("AS probe", [[5]]),                                      # ... but rows before it
+    ])
+    r = pipe.ask("female patients aged 40 to 65", ADMIN, "z1")
+    assert r.status == "ok" and r.row_count == 0 and r.attempts == 1 and "empty_result" not in r.checks
+    assert [s for s, _ in llm.calls].count("repair") == 0
+    assert "Why:" in r.answer and "BETWEEN 40 AND 65" in r.answer and "5 rows" in r.answer
+
+
+def test_explain_empty_names_the_empty_step_and_its_tables(settings, catalog, retriever):
+    from nl2sql.pipeline.verify import ResultVerifier
+    from nl2sql.safety.validator import SQLValidator
+    p, c, fk = next((catalog.tables[f], t, k) for t, k in catalog.all_foreign_keys()
+                    for f in [k.ref_fqn] if f in catalog.tables and t.fqn != f and len(k.columns) == 1)
+    sql = (f"WITH step_a AS (SELECT x.{fk.columns[0]} AS k FROM {c.fqn} x) "
+           f"SELECT a.k FROM step_a a JOIN {p.fqn} y ON y.{(fk.ref_columns or ['id'])[0]} = a.k")
+    ex = CountingExecutor([(f"FROM {p.fqn} LIMIT 1", [[1]])])      # the parent has rows, the child none
+    v = ResultVerifier(catalog, retriever, settings.verify,
+                       SQLValidator(catalog, settings.security, settings.database.schemas,
+                                    settings.database.default_search_path), ex)
+    why = v.explain_empty(sql, ADMIN)
+    assert why and c.fqn in why[0] and "step_a" in why[0] and p.fqn not in why[0]
+
+
+def test_reply_to_a_clarifying_question_sees_the_question_and_options(settings, catalog, retriever):
+    sql = "SELECT COUNT(*) FROM public.patient_master p WHERE p.is_active = true"
+    gens = iter([gen(status="clarify", q="Which records do you mean?",
+                     options=["Baseline records only", "Both baseline and visit records"]), gen(sql)])
+    pipe, llm, _ = make(settings, catalog, retriever, {
+        "rewrite": lambda p: {"standalone_question": "How many patients have comorbidities in baseline records?",
+                              "is_followup": True, "builds_on_previous_sql": False},
+        "select": selector(["public.patient_master"]),
+        "generate": lambda p: next(gens), "answer": lambda p: {"answer": "5"},
+    }, [QueryResult(["count"], [[5]], False, 1.0)])
+    r1 = pipe.ask("How many patients have comorbidities?", ADMIN, "c1")
+    assert r1.status == "clarify"
+    pipe.ask("the first one", ADMIN, "c1")
+    rewrite_prompt = [p for s, p in llm.calls if s == "rewrite"][-1]
+    assert "ASSISTANT ASKED BACK" in rewrite_prompt and "Which records do you mean?" in rewrite_prompt
+    assert "1) Baseline records only" in rewrite_prompt and "NEW QUESTION: the first one" in rewrite_prompt
+    assert "ASSISTANT ASKED BACK" in [p for s, p in llm.calls if s == "generate"][-1]
+
+
+def test_examples_need_real_overlap_and_reload_when_the_file_changes(tmp_path):
+    import os
+    from nl2sql.retrieval.index import ExampleStore
+    f = tmp_path / "examples.yaml"
+    f.write_text("[]", encoding="utf-8")
+    store = ExampleStore.load(f)
+    assert store.search("patients by blood group") == []
+    f.write_text("- question: How many patients are registered per blood group?\n"
+                 "  tables: [public.patient_master]\n  sql: SELECT 1\n", encoding="utf-8")
+    os.utime(f, (os.path.getmtime(f) + 5,) * 2)            # a later change, without restarting
+    assert [e.sql for e in store.search("number of patients registered per blood group")] == ["SELECT 1"]
+    assert store.search("list patients in Pune") == []      # one shared word is not similar enough
+
+
+def test_row_counts_fill_tables_without_statistics(catalog):
+    from nl2sql.catalog.loaders import load_row_counts
+
+    class Cur:
+        def __init__(self): self.q = []
+        def execute(self, q): self.q.append(q)
+        def fetchone(self): return (7,)
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    class Conn:
+        def __init__(self): self.cur = Cur()
+        def cursor(self): return self.cur
+        def rollback(self): pass
+
+    tables = [t for t in catalog if t.kind == "table"]
+    known, unknown = tables[0], tables[1]
+    known.row_estimate, unknown.row_estimate = 50, None
+    conn = Conn()
+    load_row_counts(conn, catalog, cap=1000)
+    assert unknown.row_estimate == 7 and known.row_estimate == 50
+    counts = [q for q in conn.cur.q if q.startswith("SELECT count(*)")]
+    assert all("LIMIT 1000" in q for q in counts) and not any(f'"{known.name}"' in q for q in counts)

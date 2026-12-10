@@ -17,6 +17,11 @@ conversation, and apply the change the user asked for.
 - Keep what the user asks to see (names, details, a count, a list, a breakdown) in the standalone
   question in their own words: "name those patients" must still ask for the patients' names.
 - If the message refers to an earlier result but the conversation has none, return it unchanged.
+- When the assistant's last turn asked the user back (ASSISTANT ASKED BACK), a new message that
+  picks or describes a choice ("the first one", "2", "baseline", one of the options, a short
+  phrase) answers it: return the question that was asked, made specific with that choice, as one
+  standalone question (is_followup=true, builds_on_previous_sql=false). A message that asks
+  something else is a new question.
 If the new question is unrelated to the conversation (or there is no conversation), return it
 unchanged with is_followup=false.
 Never invent constraints.
@@ -30,8 +35,12 @@ Also describe the standalone question (this guides search; it never changes the 
   infarction", "fits" -> "epilepsy", "gents" -> "male"). When the words describe a medical condition,
   also give the condition's clinical name as a diagnosis or problem list would store it, even when
   they could also mean a measurement ("high cholesterol" -> "hypercholesterolemia" as well as
-  "cholesterol"). Only translations of words the user actually used; leave it empty when the
-  question already uses such words. Never add filters."""
+  "cholesterol"). A short or everyday word for a measurement used about people without a number
+  ("BP patients", "has sugar", "high thyroid") means the condition: always give its clinical name
+  ("hypertension", "diabetes mellitus", "hyperthyroidism"); with a number or threshold it means the
+  readings, so add nothing. Only translations of words the user actually used; leave it empty when the
+  question already uses such words. For a broad class of conditions ("cancer") also give the words a
+  diagnosis list uses for it and for its group ("carcinoma", "oncology"). Never add filters."""
 
 REWRITE_SCHEMA = {
     "type": "object",
@@ -61,6 +70,12 @@ label the question needs. Rules:
   one, and set ambiguity to explain the choice.
 - Include the table holding each attribute the question asks to see or filter on (name, place,
   gender, date...), even when it is only a descriptive column.
+- DATABASE WORDS, when given, are the clinical or stored names for the user's words: pick the tables
+  that record those. A word naming both a condition and its measurement ("BP", "sugar") without a
+  number or threshold means the diagnosed condition (the condition or diagnosis tables); with a
+  number it means the readings.
+- A table marked (no rows) holds no data now: when another candidate records the same thing,
+  pick that one instead.
 - Only return table names from the candidate list."""
 
 SELECT_SCHEMA = {
@@ -93,7 +108,18 @@ Correctness rules:
 4a. When the answer lists rows of a table that has a label column (users, clinics and other
    reference or staff tables), return that label next to the id; the label is not personal data.
 4b. Keep each field in its own column. Never pack several fields into one text column.
+4d. When you group by or return a column that links to a table with a display label (clinic_id,
+   role_id, a type or status id), return that label (the clinic's name, the role's name), not the
+   id alone. For staff, roles and other named records use the short name or code column, not a
+   long description.
+4c. In a list, also return each field the question filters by (place, age, condition, date, type...),
+   so every row shows why it matched; always when the question names several values of one field
+   ("in A and B", "with X or Y"). One row per record: aggregate several matching values into one
+   column (string_agg) instead of repeating the record.
 5. Counting entities across joins: use COUNT(DISTINCT key) so join fan-out cannot inflate counts.
+5d. "How many ..." without "per" or "each" asks for one number in one row. To count the records
+   that pass a condition on a group ("patients with more than one phone number"), group in a
+   subquery and count its rows in the outer query; never return one count per group.
 5a. Add only the filters the question asks for, plus is_active = true on the records you count or
    list. Do not filter rows you join only for labels or roles (lookup rows, the referenced user,
    clinic...) by is_active or by flag columns (is_doctor, a type or status flag): a column of the
@@ -113,6 +139,16 @@ Correctness rules:
    baseline and follow-up records, or a term found in several lookup lists used by different
    tables), search all of them (UNION the matching keys, or OR across joins) unless the question
    names one source, and say which sources you used in assumptions.
+6d. A broad word for a class of conditions ("cancer", "heart disease", "kidney problem") also
+   matches the clinical words a diagnosis list uses for it and the group it belongs to ("cancer":
+   carcinoma, malignancy, tumour, the oncology group): search the condition names AND their group or
+   category labels with each form.
+6e. A word that names both a condition and its measurement ("BP" / blood pressure, "sugar",
+   cholesterol): "patients with X", "X patients" or X without a number means the diagnosed condition
+   (hypertension, diabetes...) in the condition and diagnosis lists; a number or threshold ("above
+   140/90", "sugar over 200") means the measured readings.
+6f. A table marked (no rows) holds no data now. When another shown table records the same thing,
+   use that one; use an empty table only when it is the only source (the answer is then "none").
 6c. CONCEPTS, when present, come from the data model: a family lists tables that keep the same
    record per module or stage (search all shown members unless the question names a module or
    stage); an attribute gives the expression for an entity's attribute (use it, replacing p with your
@@ -129,17 +165,24 @@ Correctness rules:
    person's name, not just their id. If not allowed, do not select them; return ids and say in
    assumptions that names are hidden for this user. Do not add PII columns nobody asked for.
 11. Prefer simple queries; use window functions / subqueries only when the question needs them.
+12. A person's history or timeline: one row per dated event (event_date, event, detail) as a UNION
+   ALL of short parts, one per table that records dated events for them (registration, diagnoses,
+   visits, treatments, referrals, certificates...), skipping tables marked (no rows); ORDER BY date.
 {business_rules}
 Decision rules:
 - status "ok": you can answer. List every interpretation you made in "assumptions".
 - status "clarify": ONLY when the question has several readings that would give materially
   different answers and nothing in the conversation or schema favours one. Ask one short
-  question and offer up to 4 options. Do not clarify when a sensible default exists; state it
-  as an assumption instead.
+  question and offer up to 4 options. Each option is a short answer the user can click, naming one
+  reading in their terms ("Baseline records only", "Both baseline and visit records"), never an
+  instruction to the user. Do not clarify when a sensible default exists; state it as an
+  assumption instead. If the conversation shows you already asked and the question now carries
+  the user's choice, do not ask again: answer with that choice.
 - status "unanswerable": the schema does not contain the needed data. Explain what is missing.
   Before choosing it, check the LOOKUP LISTS and coded *_id columns: a condition, type or category
-  is usually stored as an id into a lookup list. Row counts are estimates and may be missing; never
-  decide that data is absent from them.
+  is usually stored as an id into a lookup list. A table marked (no rows) means "no records yet",
+  not "unanswerable": answer from it (the result is empty). Never decide that data is absent from
+  other row counts.
 - If the question refers to an earlier result ("the above", "those") but there is no conversation,
   use status "clarify" and say that there is no earlier result in this chat yet.
 - If the question names no subject at all (no kind of record, measure, attribute, person or place:
@@ -182,7 +225,8 @@ def candidates_block(cands, catalog, max_cols: int = 14) -> str:
                 ("id", "created_by", "updated_by", "created_on", "updated_on", "is_active",
                  "hospital_id", "clinic_id", "row_number")][:max_cols]
         desc = (t.description or "").replace("[auto] ", "")
-        out.append(f"- {c.fqn} [{t.role.value}] {desc} | cols: {', '.join(cols)}")
+        empty = " (no rows)" if t.is_empty else ""
+        out.append(f"- {c.fqn} [{t.role.value}]{empty} {desc} | cols: {', '.join(cols)}")
     return "\n".join(out)
 
 
@@ -202,6 +246,10 @@ def history_block(turns, max_turns: int = 3) -> str:
         lines.append(f"Q: {t.standalone_question}")
         if t.sql:
             lines.append(f"SQL: {t.sql}")
+        if t.clarifying_question:
+            lines.append(f"ASSISTANT ASKED BACK (no answer given yet): {t.clarifying_question}")
+            if t.options:
+                lines.append("Options offered: " + "; ".join(f"{i}) {o}" for i, o in enumerate(t.options, 1)))
         if t.result_columns:
             lines.append(f"Result columns: {', '.join(t.result_columns)}; rows: {t.row_count}")
             if t.result_preview:

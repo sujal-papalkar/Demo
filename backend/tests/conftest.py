@@ -20,6 +20,7 @@ ERD = os.environ.get("NL2SQL_TEST_ERD", str(Path.home() / "Downloads" / "RasayuE
 def settings():
     s = load_settings(ROOT / "config" / "settings.yaml")
     s.understand.enabled = False      # fake LLMs answer only the stages a test sets up (see test_phases)
+    s.retrieval.semantic_values = False   # no embedding API in tests; tests pass a fake index
     return s
 
 

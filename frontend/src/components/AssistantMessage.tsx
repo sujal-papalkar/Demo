@@ -11,6 +11,8 @@ interface Props {
   r: ChatResponse;
   onPick: (option: string) => void;
   disabled: boolean;
+  /** The table arrived early (streaming); the written summary is still being produced. */
+  summaryPending?: boolean;
 }
 
 const STAGES = ["rewrite", "retrieve", "select", "generate", "validate", "execute", "answer"];
@@ -55,7 +57,7 @@ function Feedback({ requestId }: { requestId: string }) {
   );
 }
 
-export function AssistantMessage({ id, r, onPick, disabled }: Props) {
+export function AssistantMessage({ id, r, onPick, disabled, summaryPending }: Props) {
   const [showSql, setShowSql] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const scalar = r.rows.length === 1 && r.columns.length === 1;
@@ -90,7 +92,10 @@ export function AssistantMessage({ id, r, onPick, disabled }: Props) {
         scalar
           ? <div className="stat"><div className="stat-label">{r.columns[0]}</div>
               <div className="stat-value">{String(r.rows[0][0] ?? "null")}</div></div>
-          : <p className="answer">{r.answer}</p>
+          : summaryPending && !r.answer
+            ? <p className="answer muted summary-pending" role="status">
+                <span className="dots"><i /><i /><i /></span> Writing the summary…</p>
+            : <p className="answer">{r.answer}</p>
       )}
 
       {r.assumptions.length > 0 && (

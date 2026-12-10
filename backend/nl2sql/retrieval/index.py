@@ -14,7 +14,7 @@ from typing import Protocol
 import yaml
 
 from ..catalog.models import Catalog, EdgeRole, Sensitivity, TableRole
-from .text import Glossary, tokenize
+from .text import STOPWORDS, Glossary, tokenize
 
 
 class BM25:
@@ -53,6 +53,7 @@ class ValueHit:
     value: str
     score: float
     matched: tuple[str, ...] = ()       # question tokens this value matched
+    source: str = "lexical"             # lexical | root (shared word root) | semantic (vector similarity)
 
 
 def _near(a: str, b: str) -> bool:
@@ -221,6 +222,27 @@ class ValueIndex:
         hits.sort(key=lambda h: (-h.score, len(h.value)))
         return hits[:limit]
 
+    ROOT_LEN = 5
+
+    def by_root(self, words, tables: set[str] | None = None, limit: int = 12) -> list[ValueHit]:
+        """Stored values with a word that shares the first ROOT_LEN letters of a given word
+        ("cardiac" -> "Cardiology", "Cardiovascular"). Words that name tables or columns, and roots
+        shared by too many values, are skipped. `tables` limits the search to those tables."""
+        n_entries = max(len(self.entries), 1)
+        out: dict[int, set[str]] = defaultdict(set)
+        for w in {w for w in words if len(w) >= self.ROOT_LEN + 1 and not self.is_schema_word(w)}:
+            root = w[: self.ROOT_LEN]
+            idx = {i for vt, ids in self.by_token.items() if vt.startswith(root) for i in ids}
+            if len(idx) > self.PARTIAL_MAX_DF * 4 * n_entries:
+                continue                                  # too generic a root
+            for i in idx:
+                if tables is None or self.entries[i][0] in tables:
+                    out[i].add(w)
+        hits = [ValueHit(self.entries[i][0], self.entries[i][1], self.entries[i][2], 0.5, tuple(sorted(ws)), "root")
+                for i, ws in out.items()]
+        hits.sort(key=lambda h: (-len(h.matched), len(h.value)))
+        return hits[:limit]
+
     def values_for(self, fqn: str, column: str) -> list[str]:
         return [v for f, c, v, _ in self.entries if f == fqn and c == column]
 
@@ -239,34 +261,151 @@ class Example:
     notes: str = ""
 
 
-class ExampleStore:
-    """Verified question->SQL pairs used as few-shot examples (validated at load time)."""
+class NameIndex:
+    """Person names stored in the database (patients, staff), so a question that names someone
+    ("Kavita More's diagnosis", "patients of Dr. Arvind Sharma") brings that person's table into the
+    schema context even without the word "patient" or "doctor".
 
-    def __init__(self, examples: list[Example]):
-        self.examples = examples
-        self.bm25 = BM25([tokenize(e.question) for e in examples]) if examples else None
+    Names are personal data: they are read through the executor (read-only), kept in memory only,
+    never written to logs or files, and reloaded every ``ttl_s`` seconds so new people are found.
+    A match needs two neighbouring words of one person (first + last, first + middle), or one
+    capitalised word equal to a first name; a single lower-case word ("more") never matches.
+    """
+
+    def __init__(self, sources: list[tuple[str, list[str]]], fetch, ttl_s: float = 600.0):
+        self.sources, self.fetch, self.ttl_s = sources, fetch, ttl_s   # fetch(sql) -> rows
+        self._loaded_at = -1e18
+        self._people: list = []        # (table, columns, token set per column, stored values)
+        self._lock = __import__("threading").Lock()
 
     @classmethod
-    def load(cls, path: str | Path) -> "ExampleStore":
-        p = Path(path)
+    def from_catalog(cls, catalog: Catalog, fetch, name_columns: list[str], ttl_s: float = 600.0) -> "NameIndex":
+        sources = []
+        for t in catalog:
+            if t.kind != "table" or t.role in (TableRole.LOOKUP, TableRole.SYSTEM):
+                continue
+            cols = [n for n in name_columns if t.column(n) is not None]
+            if len(cols) >= 2 and "first_name" in cols:
+                sources.append((t.fqn, cols))
+        return cls(sources, fetch, ttl_s)
+
+    def _load(self) -> None:
+        import time
+        people = []
+        for fqn, cols in self.sources:
+            schema, name = fqn.split(".", 1)
+            sel = ", ".join(f'"{c}"' for c in cols)
+            try:
+                rows = self.fetch(f'SELECT DISTINCT {sel} FROM "{schema}"."{name}" LIMIT 100000')
+            except Exception:
+                continue                       # names are optional evidence
+            for r in rows:
+                raw = [str(v).strip() if v else "" for v in r]
+                people.append((fqn, cols, [set(tokenize(v, drop_stop=False)) for v in raw], raw))
+        self._people, self._loaded_at = people, time.monotonic()
+
+    def search(self, question: str) -> list[ValueHit]:
+        import time
+        if not self.sources:
+            return []
+        with self._lock:
+            if time.monotonic() - self._loaded_at > self.ttl_s:
+                self._load()
+        words = [re.sub(r"['’]s$", "", w).strip(".'’")          # "More's" -> "More"
+                 for w in re.findall(r"[A-Za-z][A-Za-z.'’]*", question)]
+        low = [w.lower() for w in words]
+        pairs = set(zip(low, low[1:]))
+        caps = {w.lower() for w in words if w and w[0].isupper()}
+        hits: dict[tuple[str, str], ValueHit] = {}
+        for fqn, cols, toks, raw in self._people:
+            fi = cols.index("first_name")
+            first = toks[fi] - {"dr", "mr", "mrs", "ms"}
+            for a, b in pairs:
+                if a not in first:
+                    continue
+                j = next((j for j in range(len(cols)) if j != fi and b in toks[j]), None)
+                if j is not None:                  # stored spelling, so the SQL can match it exactly
+                    hits.setdefault((fqn, cols[fi], raw[fi]), ValueHit(fqn, cols[fi], raw[fi], 1.0, (a, b), "name"))
+                    hits.setdefault((fqn, cols[j], raw[j]), ValueHit(fqn, cols[j], raw[j], 1.0, (a, b), "name"))
+            one = (first & caps) - STOPWORDS
+            if one and not any(k[0] == fqn for k in hits):
+                hits.setdefault((fqn, cols[fi], raw[fi]), ValueHit(fqn, cols[fi], raw[fi], 0.9, tuple(sorted(one)), "name"))
+        strong = {k[0] for k, h in hits.items() if h.score >= 1.0}
+        used = {w for h in hits.values() if h.score >= 1.0 for w in h.matched}
+        # a full name found: drop first-name-only guesses for that table or on the same words
+        return [h for k, h in hits.items()
+                if h.score >= 1.0 or (k[0] not in strong and not set(h.matched) <= used)][:12]
+
+
+class ExampleStore:
+    """Verified question->SQL pairs used as few-shot examples (validated at load time).
+
+    Loaded from a file, the store re-reads it when it changes, so examples approved with
+    ``python -m nl2sql examples approve`` are used without restarting the server. An example is
+    used only when it is really similar: at least ``min_overlap`` of its words occur in the question
+    (one shared word such as "patients" is not enough).
+    """
+
+    def __init__(self, examples: list[Example], path: str | Path | None = None, min_overlap: float = 0.5):
+        self.path, self.min_overlap = (Path(path) if path else None), min_overlap
+        self._mtime = self._stat()
+        self._set(examples)
+
+    def _set(self, examples: list[Example]) -> None:
+        toks = [tokenize(e.question) for e in examples]
+        # one assignment, so a reader never sees examples and their index out of step
+        self._state = (examples, BM25(toks) if examples else None, [set(x) for x in toks])
+
+    @property
+    def examples(self) -> list[Example]:
+        return self._state[0]
+
+    def _stat(self) -> float | None:
+        try:
+            return self.path.stat().st_mtime if self.path else None
+        except OSError:
+            return None
+
+    @staticmethod
+    def _read(p: Path) -> list[Example]:
         if not p.exists():
-            return cls([])
+            return []
         raw = yaml.safe_load(p.read_text(encoding="utf-8")) or []
-        return cls([Example(question=r["question"], sql=r["sql"].strip(), tables=r.get("tables", []),
-                            notes=r.get("notes", "")) for r in raw])
+        return [Example(question=r["question"], sql=r["sql"].strip(), tables=r.get("tables", []),
+                        notes=r.get("notes", "")) for r in raw]
+
+    @classmethod
+    def load(cls, path: str | Path, min_overlap: float = 0.5) -> "ExampleStore":
+        return cls(cls._read(Path(path)), path, min_overlap)
+
+    def _refresh(self) -> None:
+        m = self._stat()
+        if self.path is None or m == self._mtime:
+            return
+        self._mtime = m
+        try:
+            self._set(self._read(self.path))
+        except Exception:          # a half-written or broken file: keep the examples we have
+            pass
 
     def search(self, question: str, k: int = 3, exclude_exact: bool = False) -> list[Example]:
-        if not self.bm25:
+        self._refresh()
+        examples, bm25, words = self._state
+        if not bm25:
             return []
-        s = self.bm25.scores(tokenize(question))
-        ranked = sorted(s.items(), key=lambda x: -x[1])
+        q = tokenize(question)
+        qset = set(q)
+        ranked = sorted(bm25.scores(q).items(), key=lambda x: -x[1])
         out = []
         for i, score in ranked:
-            ex = self.examples[i]
-            if exclude_exact and ex.question.strip().lower() == question.strip().lower():
-                continue
             if score <= 0:
                 break
+            ex = examples[i]
+            if exclude_exact and ex.question.strip().lower() == question.strip().lower():
+                continue
+            shared = len(words[i] & qset)
+            if not words[i] or shared / len(words[i]) < self.min_overlap or (shared < 2 and len(words[i]) > 1):
+                continue
             out.append(ex)
             if len(out) == k:
                 break

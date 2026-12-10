@@ -1,0 +1,775 @@
+{
+  "total": 85,
+  "valid": 85,
+  "cases": [
+    {
+      "id": "s01",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "s02",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.hospital_master"
+      ]
+    },
+    {
+      "id": "s03",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "j01",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "j02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_medicine",
+        "public.medicine_brand_master"
+      ]
+    },
+    {
+      "id": "j03",
+      "ok": true,
+      "tables": [
+        "public.user_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "j04",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "public.patient_status_master"
+      ]
+    },
+    {
+      "id": "j05",
+      "ok": true,
+      "tables": [
+        "public.discontinue_cause_master",
+        "rac.rac_case_closure_discontinue_cause"
+      ]
+    },
+    {
+      "id": "a01",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr"
+      ]
+    },
+    {
+      "id": "a02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_exam_anthropometry",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "a03",
+      "ok": true,
+      "tables": [
+        "public.comorbidity_master",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "t01",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "t02",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "t03",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_next_follow_up"
+      ]
+    },
+    {
+      "id": "n01",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "n02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_header",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "n03",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r01",
+      "ok": true,
+      "tables": [
+        "public.avastha_master",
+        "rac.rac_visit_ayurvedic_diagnosis"
+      ]
+    },
+    {
+      "id": "r02",
+      "ok": true,
+      "tables": [
+        "public.medicine_side_effect_master",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "x01",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_medicine",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "x02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "public.clinic_master",
+        "public.disease_type_master"
+      ]
+    },
+    {
+      "id": "x03",
+      "ok": true,
+      "tables": [
+        "public.disease_group_master",
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_allopathy_diagnosis"
+      ]
+    },
+    {
+      "id": "u01",
+      "ok": true,
+      "tables": [
+        "public.procedure_master",
+        "rac.rac_procedure"
+      ]
+    },
+    {
+      "id": "u02",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_lifestyle_sleep",
+        "public.sleep_type_master"
+      ]
+    },
+    {
+      "id": "u03",
+      "ok": true,
+      "tables": [
+        "public.symptom_master",
+        "rac.rac_visit_present_complaints"
+      ]
+    },
+    {
+      "id": "m01",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "f01",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "f02",
+      "ok": true,
+      "tables": [
+        "public.medicine_brand_master",
+        "rac.rac_baseline_current_medicines",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "r006",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "r007",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "r008",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "r009",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "r010",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r011",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_current_medication",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_medicine",
+        "public.disease_type_master",
+        "public.medicine_generic_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_current_medicines",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "r012",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_current_medication",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_medicine",
+        "public.disease_type_master",
+        "public.medicine_generic_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_current_medicines",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "r013",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "r014",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "r015",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.patient_address_master",
+        "public.patient_master",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "r016",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r017",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r018",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "public.patient_address_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "r019",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "public.patient_address_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "r020",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r021",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r022",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r023",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.patient_master",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "r024",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "r025",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_current_medication",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_medicine",
+        "public.disease_type_master",
+        "public.medicine_generic_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_current_medicines",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "b01",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b02",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b03",
+      "ok": true,
+      "tables": [
+        "public.patient_reference_master"
+      ]
+    },
+    {
+      "id": "b04",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b05",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b06",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "b07",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b08",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "public.patient_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_allopathy_diagnosis",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "b09",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "b10",
+      "ok": true,
+      "tables": [
+        "public.patient_assigned_physician_master",
+        "public.user_master"
+      ]
+    },
+    {
+      "id": "b11",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_treatment_master",
+        "public.user_master"
+      ]
+    },
+    {
+      "id": "b12",
+      "ok": true,
+      "tables": [
+        "public.certificate_type_master",
+        "rac.rac_patient_certificate"
+      ]
+    },
+    {
+      "id": "b13",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "b14",
+      "ok": true,
+      "tables": [
+        "public.user_master",
+        "rac.rac_patient_certificate"
+      ]
+    },
+    {
+      "id": "b15",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_personal_medical_details",
+        "public.marital_status_master"
+      ]
+    },
+    {
+      "id": "b16",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "b17",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "public.disease_type_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "b18",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_current_medication",
+        "dwc.dwc_visit_medicine",
+        "public.medicine_generic_master",
+        "rac.rac_baseline_current_medicines",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "b19",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_visit_header",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "b20",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "public.disease_type_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_visit_allopathy_diagnosis"
+      ]
+    },
+    {
+      "id": "b21",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b22",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master"
+      ]
+    },
+    {
+      "id": "b23",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b24",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b25",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "b26",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_comorbidity",
+        "public.patient_master",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "b27",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master"
+      ]
+    },
+    {
+      "id": "b28",
+      "ok": true,
+      "tables": [
+        "public.patient_assigned_physician_master",
+        "public.user_master"
+      ]
+    },
+    {
+      "id": "b29",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "b30",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b31",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "b32",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_treatment_master"
+      ]
+    },
+    {
+      "id": "b33",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b34",
+      "ok": true,
+      "tables": [
+        "public.patient_assigned_physician_master",
+        "public.patient_master",
+        "public.user_master"
+      ]
+    },
+    {
+      "id": "b35",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "b36",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master"
+      ]
+    },
+    {
+      "id": "b37",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    }
+  ]
+}

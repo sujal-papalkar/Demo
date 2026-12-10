@@ -323,6 +323,25 @@ class ConceptStore:
                     break
         return out
 
+    def typed_text_columns(self) -> set[tuple[str, str]]:
+        """(table, column) pairs that hold text people type (names, places): every attribute whose
+        snippet or notes say to match the user's text with ILIKE. Derived from the concepts, not listed."""
+        if getattr(self, "_typed", None) is None:
+            out: set[tuple[str, str]] = set()
+            for c in self.concepts:
+                if c.kind != "attribute" or "ILIKE" not in (c.snippet + " " + c.notes):
+                    continue
+                cols = [(c.entity, m) for m in re.findall(r"\{a\}\.(\w+)", c.snippet)]
+                for fqn, alias in re.findall(r"FROM\s+([\w.]+)\s+(\w+)\s+WHERE", c.snippet, flags=re.I):
+                    cols += [(fqn, m) for m in re.findall(rf"(?:TRIM|LOWER|UPPER)\(\s*{alias}\.(\w+)", c.snippet)]
+                for fqn, col in cols:
+                    t = self.catalog.tables.get(fqn)
+                    column = t.column(col) if t else None
+                    if column is not None and column.is_textual and not column.pk:
+                        out.add((fqn, col))
+            self._typed = out
+        return self._typed
+
     def attributes(self, question: str, tables: list[str] | None) -> list[Concept]:
         """Attributes the question asks about; tables=None looks at every entity."""
         q = set(_WORD.findall(question.lower())) | set(self.tok(question))

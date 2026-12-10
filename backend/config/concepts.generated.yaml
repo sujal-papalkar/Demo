@@ -53,6 +53,16 @@
   sources:
   - dwc.dwc_exam_bp_pr
   - rac.rac_onexam_bp_pr
+- name: chikitsa plan
+  kind: family
+  description: 'the same chikitsa plan record is kept in 2 tables (modules: dwc, rac)'
+  synonyms:
+  - chikitsa
+  - chikitsa plan
+  - plan
+  sources:
+  - dwc.dwc_chikitsa_plan
+  - rac.chikitsa_plan_master
 - name: clinical response
   kind: family
   description: 'the same clinical response record is kept in 2 tables (modules: dwc, rac; stages: visit)'

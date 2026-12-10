@@ -8,14 +8,46 @@ import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { uid } from "./format";
 import { loadConversations, loadDevIdentity, saveConversations, saveDevIdentity } from "./storage";
-import type { Conversation, DevIdentity, Health, Me, Message } from "./types";
+import type { ChatResponse, Conversation, DevIdentity, Health, Me, Message } from "./types";
 
 const IS_DEV = import.meta.env.DEV;
+
+/** What the user sees while a stage runs (from the streaming API). */
+const STEP_LABELS: Record<string, string> = {
+  rewrite: "Understanding the question…",
+  retrieve: "Finding the relevant tables…",
+  select: "Choosing the tables…",
+  generate: "Writing the query…",
+  validate: "Checking the query…",
+  execute: "Running the query…",
+  verify: "Checking the result…",
+  answer: "Writing the summary…",
+};
+
+interface Pending {
+  convId: string;
+  started: number;
+  step?: string;            // current stage, when the stream reports it
+  retried?: boolean;        // a query was already run once: a new "generate" is a correction
+  partial?: ChatResponse;   // the table, shown while the summary is written
+}
+
+function stepLabel(p: Pending, elapsed: number): string {
+  let label: string;
+  if (!p.step) {             // no stream (older backend): time-based hints
+    label = elapsed < 3 ? "Finding the relevant tables…" : elapsed < 10 ? "Writing and checking the query…" : "Still working…";
+  } else if (p.step === "generate" && p.retried) {
+    label = "Improving the query…";
+  } else {
+    label = STEP_LABELS[p.step] ?? "Working…";
+  }
+  return elapsed >= 10 ? `${label} (${elapsed}s)` : label;
+}
 
 export default function App() {
   const [conversations, setConversations] = useState<Conversation[]>(loadConversations);
   const [activeId, setActiveId] = useState<string | null>(() => loadConversations()[0]?.id ?? null);
-  const [pending, setPending] = useState<{ convId: string; started: number } | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [me, setMe] = useState<Me | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
@@ -89,7 +121,12 @@ export default function App() {
     abortRef.current = controller;
     setPending({ convId: id, started: Date.now() });
     try {
-      const response = await api.chat(text, id, controller.signal);
+      const response = await api.chatStream(text, id, {
+        onStep: (step) => setPending((p) => p && {
+          ...p, step, retried: p.retried || ["execute", "verify"].includes(p.step ?? ""),
+        }),
+        onResult: (partial) => setPending((p) => p && { ...p, partial }),
+      }, controller.signal);
       append(id, { id: uid(), role: "assistant", at: Date.now(), response });
     } catch (e) {
       if ((e as Error).name === "AbortError") {
@@ -163,12 +200,13 @@ export default function App() {
                   </div>
                 ),
               )}
-              {busyHere && (
+              {busyHere && pending?.partial && (
+                <AssistantMessage r={pending.partial} onPick={send} disabled summaryPending />
+              )}
+              {busyHere && !pending?.partial && (
                 <div className="bubble assistant thinking" role="status">
                   <span className="dots"><i /><i /><i /></span>
-                  <span className="muted">
-                    {elapsed < 3 ? "Finding the relevant tables…" : elapsed < 10 ? "Writing and checking the query…" : `Still working (${elapsed}s)…`}
-                  </span>
+                  <span className="muted">{stepLabel(pending!, elapsed)}</span>
                 </div>
               )}
               <div ref={endRef} />

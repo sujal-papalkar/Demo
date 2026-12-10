@@ -17,6 +17,7 @@ from ..catalog.models import Catalog, EdgeRole, ForeignKey, TableRole
 EDGE_WEIGHT = {EdgeRole.ENTITY: 1.0, EdgeRole.LOOKUP: 1.0, EdgeRole.TENANT: 6.0, EdgeRole.AUDIT: 12.0}
 HUB_PASS_THROUGH_PENALTY = 8.0
 LOOKUP_PASS_THROUGH_PENALTY = 4.0   # lookups are leaves; routing two facts through one is usually wrong
+EMPTY_PASS_THROUGH_PENALTY = 3.0    # a table that holds no rows makes a poor bridge: the join returns nothing
 INFERRED_MULTIPLIER = 1.25
 DIRECT_SCOPE_WEIGHT = 0.5         # tenant edge straight into a requested hub (clinic_master)
 
@@ -73,7 +74,10 @@ class JoinGraph:
     def _node_penalty(self, fqn: str, terminals: set[str]) -> float:
         if fqn in terminals:
             return 0.0
-        role = self.catalog.tables[fqn].role
+        t = self.catalog.tables[fqn]
+        if t.is_empty and t.role != TableRole.LOOKUP:
+            return EMPTY_PASS_THROUGH_PENALTY
+        role = t.role
         if role == TableRole.HUB:
             return HUB_PASS_THROUGH_PENALTY
         if role == TableRole.LOOKUP:
@@ -94,6 +98,11 @@ class JoinGraph:
         heap = [(0.0, next(tie), s) for s in sorted(sources)]     # sorted: same result every run
         pending = set(targets) - set(sources) if targets else None
         settled: set[str] = set()
+        # a lookup list is a leaf: never route record -> list -> record (rows that merely share a label,
+        # e.g. two exam tables using the same 'site' list). Only a tree made of lists alone may grow
+        # from one (a list chosen first, then the records that use it).
+        tables = self.catalog.tables
+        lists_only = all(tables[s].role == TableRole.LOOKUP for s in sources)
         while heap:
             d, _, u = heapq.heappop(heap)
             if u in settled or d > dist.get(u, float("inf")) or d > max_cost:
@@ -103,11 +112,15 @@ class JoinGraph:
                 pending.discard(u)
                 if not pending:
                     break
+            # a list may still join straight to a wanted table (its label), but never bridge onward
+            only_terms = tables[u].role == TableRole.LOOKUP and not (lists_only and u in sources)
             # entering u as an intermediate node costs a penalty; charge it when leaving
             leave = d + (self._node_penalty(u, terminals) if u not in sources else 0.0)
             scope = [e for e in self.scope_adj[u] if e.other(u) in terminals] if self.scope_adj[u] else []
             for e in (*self.adj[u], *scope):
                 v = e.other(u)
+                if only_terms and v not in terminals:
+                    continue
                 # a fact's own tenant column is THE join for "per clinic/hospital" questions
                 w = DIRECT_SCOPE_WEIGHT if e.role == EdgeRole.TENANT and v in terminals else e.weight
                 nd = leave + w

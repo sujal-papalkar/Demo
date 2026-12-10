@@ -2,7 +2,8 @@
 
 Stages
   1. recall      hybrid ranking (table BM25 + column BM25 + value hits + example tables
-                 [+ embeddings]) fused with reciprocal-rank fusion -> ~30 candidates
+                 [+ embeddings]) fused with reciprocal-rank fusion; the searches run at the same
+                 time (retrieval.parallel_search); optional rerank by meaning -> ~30 candidates
   2. select      (optional, in the pipeline) an LLM picks the tables actually needed
   3. connect     Steiner tree over the weighted join graph adds bridge tables
   4. decorate    lookup tables for coded columns the question mentions
@@ -10,7 +11,10 @@ Stages
 """
 from __future__ import annotations
 
+import logging
+import re
 from collections import defaultdict
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from ..catalog.models import Catalog, EdgeRole, Sensitivity, Table, TableRole
@@ -20,6 +24,13 @@ from .index import CatalogIndex, Embedder, Example, ExampleStore, ValueHit, Valu
 from .text import Glossary, tokenize
 
 RRF_K = 60
+log = logging.getLogger("nl2sql.retrieval")
+
+
+def _done(value) -> Future:
+    f: Future = Future()
+    f.set_result(value)
+    return f
 
 
 @dataclass
@@ -92,7 +103,9 @@ class SchemaContext:
         for fqn in self.tables:
             t = cat.tables[fqn]
             head = f"TABLE {fqn}  -- [{t.role.value}] {(t.description or '').replace('[auto] ', '')}"
-            if t.row_estimate:                       # 0 = statistics never collected, not "empty"
+            if t.is_empty:
+                head += " (no rows: holds no data now)"
+            elif t.row_estimate:                     # 0 without a count = statistics never collected
                 head += f" (~{t.row_estimate} rows)"
             lines.append(head)
             for cname in self.columns[fqn]:
@@ -146,9 +159,15 @@ class SchemaContext:
             lines.append(self.concepts)
             lines.append("")
         if self.value_hits:
-            lines.append("STORED VALUES MATCHING THE QUESTION (use exact spelling):")
-            for h in self.value_hits:
-                lines.append(f"  {h.table}.{h.column} = {h.value!r}")
+            lex = [h for h in self.value_hits if h.source != "semantic"]
+            sem = [h for h in self.value_hits if h.source == "semantic"]
+            if lex:
+                lines.append("STORED VALUES MATCHING THE QUESTION (use exact spelling):")
+                lines += [f"  {h.table}.{h.column} = {h.value!r}" for h in lex]
+            if sem:
+                lines.append("STORED VALUES CLOSE IN MEANING (found by similarity, not by shared words; use one "
+                             "only if it is what the user means, with this exact spelling):")
+                lines += [f"  {h.table}.{h.column} = {h.value!r}" for h in sem]
             lines.append("")
         return "\n".join(lines).strip()
 
@@ -172,8 +191,12 @@ class SchemaContext:
 
 class SchemaRetriever:
     def __init__(self, catalog: Catalog, cfg: RetrievalCfg, glossary: Glossary,
-                 examples: ExampleStore | None = None, embedder: Embedder | None = None, concepts=None):
+                 examples: ExampleStore | None = None, embedder: Embedder | None = None, concepts=None,
+                 semantic_values=None, reranker=None):
         self.catalog = catalog
+        self.reranker = reranker                    # embeddings.TableReranker or None
+        # network-bound searches (embedding calls) run beside the local ones
+        self._pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="retrieve")             if cfg.parallel_search else None
         self.concepts = concepts                    # catalog.concepts.ConceptStore or None
         self.cfg = cfg
         self.glossary = glossary
@@ -190,6 +213,8 @@ class SchemaRetriever:
                 if ref is not None and ref.role == TableRole.LOOKUP and t.fqn not in self.used_by[fk.ref_fqn]:
                     self.used_by[fk.ref_fqn].append(t.fqn)
         self.examples = examples or ExampleStore([])
+        self.names = None                  # NameIndex, set by the factory when a database is connected
+        self.semantic_values = semantic_values     # SemanticValueIndex or None
         self.embedder = embedder
         self._emb_matrix = None
         if embedder is not None:
@@ -197,8 +222,17 @@ class SchemaRetriever:
             self._emb_matrix = embedder.embed(docs)
 
     # --------------------------------------------------------------- recall
-    def candidates(self, question: str, k: int | None = None) -> tuple[list[Candidate], list[ValueHit], list[Example]]:
+    def candidates(self, question: str, k: int | None = None,
+                   terms: list[str] | None = None) -> tuple[list[Candidate], list[ValueHit], list[Example]]:
+        """`terms`: database or clinical words for the user's own words (from the understand step).
+        Each is also searched on its own, so a translated word ("hypertension" for "BP") is not drowned
+        by the everyday words around it."""
         k = k or self.cfg.candidate_tables
+        # start the searches that wait on the network first; they finish while the local ones run
+        sem_job = self._submit(self._semantic_raw, question) if self.semantic_values is not None else None
+        dense_job = self._submit(self._dense, question, k * 2)             if self.embedder is not None and self._emb_matrix is not None else None
+        rerank_job = self._submit(self.reranker.question_vector, question) if self.reranker is not None else None
+
         toks = self.glossary.expand_query(question)
         rankings: list[tuple[str, list[str], float]] = []   # (source, ranked fqns, source weight)
 
@@ -209,19 +243,37 @@ class SchemaRetriever:
             col_scores[fqn] = max(col_scores[fqn], s)
         rankings.append(("column", sorted(col_scores, key=lambda f: -col_scores[f]), 0.8))
 
+        name_hits = self._names(question)     # a person the question names: their table
+        if name_hits:
+            rankings.append(("name", list(dict.fromkeys(h.table for h in name_hits)), 1.5))
         value_hits = self.values.search(question)
         rankings.append(("value", list(dict.fromkeys(h.table for h in value_hits)), 1.2))
         rankings.append(("value-use", self._value_users(value_hits), 1.0))
+        seen = {(h.table, h.column, h.value) for h in value_hits}
+        for term in (terms or []):
+            th = self.values.search(term)
+            users = self._value_users(th)
+            if users:
+                rankings.append(("term-value-use", users, 1.0))
+            value_hits += [h for h in th[:3] if (h.table, h.column, h.value) not in seen
+                           and not seen.add((h.table, h.column, h.value))]
+        if sem_job is not None:                    # labels close in meaning, none sharing a word
+            sem = self._semantic_filter(self._result(sem_job, "semantic values", []),
+                                        {(h.table, h.column, h.value) for h in value_hits})
+            rankings.append(("semantic-value", list(dict.fromkeys(h.table for h in sem)), 0.9))
+            rankings.append(("semantic-value-use", self._value_users(sem), 0.9))
+            value_hits = value_hits + sem          # lexical matches first
 
         if self.concepts is not None:              # families the question names: all their tables
             rankings.append(("concept", [t for c in self.concepts.matched(question) for t in c.sources], 1.0))
 
+        value_hits = name_hits + value_hits        # names first: they decide whose records are read
         examples = self.examples.search(question, self.cfg.examples_k)
         ex_tables = [t for ex in examples for t in ex.tables if t in self.catalog.tables]
         rankings.append(("example", list(dict.fromkeys(ex_tables)), 0.7))
 
-        if self.embedder is not None and self._emb_matrix is not None:
-            rankings.append(("dense", self._dense(question, k * 2), 1.0))
+        if dense_job is not None:
+            rankings.append(("dense", self._result(dense_job, "dense search", []), 1.0))
 
         fused: dict[str, Candidate] = {}
         for source, ranked, w in rankings:
@@ -233,7 +285,12 @@ class SchemaRetriever:
                 c.score += w / (RRF_K + rank + 1)
                 if rank < 5:
                     c.evidence.append(f"{source}#{rank + 1}")
-        out = sorted(fused.values(), key=lambda c: -c.score)[:k]
+        out = sorted(fused.values(), key=lambda c: -c.score)
+        if rerank_job is not None:                 # second stage: re-order the best few by meaning
+            qvec = self._result(rerank_job, "rerank", None)
+            pool = max(self.cfg.rerank_pool, k)
+            out = self.reranker.rerank(out[:pool], qvec) + out[pool:]
+        out = out[:k]
         # a value the question names in full (or by its abbreviation) is strong evidence: the tables
         # that record it always stay in the pool, replacing the weakest candidates
         strong = self._value_users([h for h in value_hits if h.score >= 1.0])
@@ -242,6 +299,53 @@ class SchemaRetriever:
             keep = len(out) - len(missing)
             out = out[:max(keep, 0)] + missing
         return out, value_hits, examples
+
+    def _names(self, question: str) -> list[ValueHit]:
+        if self.names is None:
+            return []
+        try:
+            return self.names.search(question)
+        except Exception as e:             # optional evidence: never fail the question
+            log.warning("person name search skipped: %s", type(e).__name__)
+            return []
+
+    def _submit(self, fn, *args) -> Future:
+        if self._pool is None:
+            try:
+                return _done(fn(*args))
+            except Exception as e:             # same handling as a failed parallel job
+                f: Future = Future()
+                f.set_exception(e)
+                return f
+        return self._pool.submit(fn, *args)
+
+    @staticmethod
+    def _result(job: Future, what: str, default):
+        """A failed optional search (embedding API down, timeout) is skipped, not fatal: keyword,
+        value and concept search still answer."""
+        try:
+            return job.result()
+        except Exception as e:
+            log.warning("%s skipped: %s", what, e)
+            return default
+
+    def semantic_value_hits(self, question: str, known: set | None = None) -> list[ValueHit]:
+        """Lookup labels close in meaning to the question. Words that name tables or columns
+        ("RAC", "visit", "patient") are left out of the embedded text: they say where to look, and
+        would otherwise match labels that merely repeat them. Only lists that some table records
+        are kept."""
+        if self.semantic_values is None:
+            return []
+        return self._semantic_filter(self._semantic_raw(question), known or set())
+
+    def _semantic_raw(self, question: str) -> list[ValueHit]:
+        words = re.findall(r"[A-Za-z0-9]+", question)
+        text = " ".join(w for w in words if not self.values.is_schema_word(w.lower()) and len(w) > 1)
+        return self.semantic_values.search(text, self.cfg.semantic_value_k * 2)
+
+    def _semantic_filter(self, hits: list[ValueHit], known: set) -> list[ValueHit]:
+        return [h for h in hits if (h.table, h.column, h.value) not in known and self.used_by.get(h.table)
+                ][: self.cfg.semantic_value_k]
 
     MAX_VALUE_USERS = 16
 
@@ -257,9 +361,9 @@ class SchemaRetriever:
         out: list[str] = []
         for h in lk:
             m = set(h.matched)
-            if h.score < 0.4 * top or any(m < set(o.matched) for o in lk):
+            if h.score < 0.4 * top or (m and any(m < set(o.matched) for o in lk)):
                 continue
-            if all(self.values.is_schema_word(q) for q in m):
+            if m and all(self.values.is_schema_word(q) for q in m):
                 continue                  # matched only words that name tables/columns, not a value
             for t in self.used_by.get(h.table, ()):
                 if t not in out:
@@ -324,6 +428,16 @@ class SchemaRetriever:
         ordered = ordered[:cap]
         keep = set(ordered)
         edges = [e for e in edges if e.src in keep and e.dst in keep]
+        # a hub the question needs (clinic_master for "DWC clinic") is joined once in the tree, but
+        # every shown table that keeps its own column to it can filter on it directly: list those too
+        hubs = {h for h in terminals if h in keep and cat.tables[h].role == TableRole.HUB}
+        have = {(e.src, e.src_cols, e.dst) for e in edges}
+        for fqn in ordered:
+            for e in self.graph.scope_adj.get(fqn, []):
+                if (e.src == fqn and e.dst in hubs and e.role == EdgeRole.TENANT
+                        and (e.src, e.src_cols, e.dst) not in have):
+                    edges.append(e)
+                    have.add((e.src, e.src_cols, e.dst))
         columns, omitted = {}, {}
         join_cols = defaultdict(set)
         for e in edges:

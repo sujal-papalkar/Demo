@@ -156,7 +156,7 @@ def _infer_implicit_fks(catalog: Catalog, cfg: MetadataCfg) -> None:
     for t in targets:
         toks = [stem(x) for x in split_identifier(t.name)]
         core = [x for x in toks if x not in suffix_tokens]
-        index.append((t, set(core)))
+        index.append((t, set(core), set(toks)))
     for t in catalog:
         if t.role == TableRole.SYSTEM:
             continue
@@ -171,23 +171,29 @@ def _infer_implicit_fks(catalog: Catalog, cfg: MetadataCfg) -> None:
             if not base:
                 continue
             stem_toks = {stem(x) for x in split_identifier(base)}
-            best, best_extra, tie = None, 99, False
-            for target, core in index:
-                if target.fqn == t.fqn or not stem_toks <= core:
+            best, best_extra, tie = None, (99, 0), False
+            for target, core, raw in index:
+                # every word of the column's name must be in the table's name ("type" counts too:
+                # disease_type_ids -> disease_type_master)
+                if target.fqn == t.fqn:
                     continue
                 extra = len(core - stem_toks)
+                if not (stem_toks <= core or (stem_toks <= raw and extra == 0)):
+                    continue
                 pref = 0 if target.role == TableRole.LOOKUP else 1
-                score = extra * 2 + pref
+                # an exact match breaks a tie by the fewest filler words (symptom_ids -> symptom_master,
+                # not symptom_type_master); looser matches stay ambiguous and are left alone
+                score = (extra * 2 + pref, len(raw ^ stem_toks) if extra == 0 else 0)
                 if score < best_extra:
                     best, best_extra, tie = target, score, False
                 elif score == best_extra:
                     tie = True
-            if best and not tie and best_extra // 2 <= cfg.implicit_fk_max_extra_tokens:
+            if best and not tie and best_extra[0] // 2 <= cfg.implicit_fk_max_extra_tokens:
                 t.foreign_keys.append(ForeignKey(
                     columns=[c.name], ref_schema=best.schema, ref_table=best.name,
                     ref_columns=list(best.primary_key), name=f"inferred:{c.name}",
                     inferred=True, is_array=c.is_array,
-                    confidence=round(1.0 / (1 + best_extra), 2)))
+                    confidence=round(1.0 / (1 + best_extra[0]), 2)))
 
 
 def _describe(catalog: Catalog, glossary: Glossary) -> None:

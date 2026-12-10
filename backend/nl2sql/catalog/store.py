@@ -11,7 +11,7 @@ from pathlib import Path
 from ..config import Settings
 from ..retrieval.text import Glossary
 from .enrich import apply_overlay, enrich
-from .loaders import load_lookup_values, load_pgerd, load_postgres, load_text_samples
+from .loaders import load_lookup_values, load_pgerd, load_postgres, load_row_counts, load_text_samples
 from .models import Catalog
 
 
@@ -42,6 +42,8 @@ def build_catalog(settings: Settings, pgerd: str | None = None, conn=None) -> Ca
     if conn is not None:
         load_lookup_values(conn, cat)
         md = settings.metadata
+        if md.count_rows:                              # real sizes where statistics are missing
+            load_row_counts(conn, cat, md.count_rows_cap, md.sample_timeout_ms)
         if md.sample_text_values:
             load_text_samples(conn, cat, settings.retrieval.value_index_exclude_columns, md.sample_rows,
                               md.sample_max_values, md.sample_timeout_ms)

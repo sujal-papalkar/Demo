@@ -62,7 +62,7 @@ def load_pgerd(path: str | Path, schemas: Iterable[str] | None = None) -> Catalo
 # ------------------------------------------------------------------ postgres
 _TABLES_SQL = """
 SELECT n.nspname, c.relname, c.relkind, obj_description(c.oid, 'pg_class'),
-       GREATEST(c.reltuples, 0)::bigint
+       c.reltuples::bigint
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r','p','v','m') AND n.nspname = ANY(%(schemas)s)
   AND NOT c.relispartition
@@ -113,7 +113,8 @@ def load_postgres(conn, schemas: Iterable[str]) -> Catalog:
         kinds = {"r": "table", "p": "table", "v": "view", "m": "matview"}
         for s, name, kind, comment, est in cur.fetchall():
             tables[f"{s}.{name}"] = Table(schema=s, name=name, columns=[], comment=comment,
-                                          kind=kinds[kind], row_estimate=int(est))
+                                          kind=kinds[kind],
+                                          row_estimate=int(est) if est is not None and est >= 0 else None)
         cur.execute(_COLUMNS_SQL, p)
         for s, tname, col, typ, nullable, default, comment in cur.fetchall():
             t = tables.get(f"{s}.{tname}")
@@ -170,6 +171,41 @@ def load_lookup_values(conn, catalog: Catalog, max_values: int = 2000) -> None:
                 col.sample_values = [str(r[0]) for r in cur.fetchall()]
             except Exception:
                 conn.rollback()
+
+
+def load_row_counts(conn, catalog: Catalog, cap: int = 100000, timeout_ms: int = 3000,
+                    only_unknown: bool = True) -> int:
+    """Count rows of tables whose size Postgres does not know (never ANALYZEd: reltuples = -1, or 0).
+
+    Read-only and bounded: ``SELECT count(*) FROM (SELECT 1 FROM t LIMIT cap)``, with a statement
+    timeout, so a big table costs at most ``cap`` rows and reports ``cap`` (meaning "at least").
+    This gives the catalog real sizes without needing ANALYZE. Returns the number of tables counted.
+    """
+    counted = 0
+    with conn.cursor() as cur:
+        try:
+            cur.execute(f"SET statement_timeout = {int(timeout_ms)}")
+        except Exception:
+            conn.rollback()
+        for t in catalog:
+            if t.kind != "table" or (only_unknown and t.row_estimate):
+                continue
+            try:
+                cur.execute(f'SELECT count(*) FROM (SELECT 1 FROM "{t.schema}"."{t.name}" LIMIT {int(cap)}) s')
+                t.row_estimate = int(cur.fetchone()[0])
+                t.rows_counted = True
+                counted += 1
+            except Exception:
+                conn.rollback()                       # also undoes SET: apply it again
+                try:
+                    cur.execute(f"SET statement_timeout = {int(timeout_ms)}")
+                except Exception:
+                    conn.rollback()
+        try:
+            cur.execute("RESET statement_timeout")
+        except Exception:
+            conn.rollback()
+    return counted
 
 
 def load_text_samples(conn, catalog: Catalog, exclude_columns: Iterable[str] = (), sample_rows: int = 10000,

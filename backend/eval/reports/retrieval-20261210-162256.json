@@ -1,0 +1,1180 @@
+{
+  "cases": 92,
+  "pool_recall": 0.922,
+  "context_recall": 0.927,
+  "full_context_hit_rate": 0.87,
+  "avg_context_tables": 11.707,
+  "avg_context_tokens": 3469.141,
+  "p50_ms": 471.9,
+  "p95_ms": 610.9,
+  "by_category": {
+    "table_coverage": {
+      "n": 24,
+      "context_recall": 0.979
+    },
+    "aggregate": {
+      "n": 7,
+      "context_recall": 1.0
+    },
+    "temporal": {
+      "n": 4,
+      "context_recall": 1.0
+    },
+    "join": {
+      "n": 2,
+      "context_recall": 1.0
+    },
+    "ranking": {
+      "n": 5,
+      "context_recall": 1.0
+    },
+    "person_lookup": {
+      "n": 6,
+      "context_recall": 0.917
+    },
+    "nested": {
+      "n": 3,
+      "context_recall": 1.0
+    },
+    "array": {
+      "n": 3,
+      "context_recall": 0.556
+    },
+    "cross_module": {
+      "n": 4,
+      "context_recall": 0.834
+    },
+    "synonym": {
+      "n": 6,
+      "context_recall": 0.833
+    },
+    "relative_date": {
+      "n": 2,
+      "context_recall": 1.0
+    },
+    "trend": {
+      "n": 1,
+      "context_recall": 1.0
+    },
+    "negation": {
+      "n": 4,
+      "context_recall": 0.917
+    },
+    "percentage": {
+      "n": 1,
+      "context_recall": 1.0
+    },
+    "filter": {
+      "n": 1,
+      "context_recall": 1.0
+    },
+    "location": {
+      "n": 1,
+      "context_recall": 1.0
+    },
+    "typo": {
+      "n": 1,
+      "context_recall": 0.0
+    },
+    "language": {
+      "n": 2,
+      "context_recall": 1.0
+    },
+    "abbreviation": {
+      "n": 1,
+      "context_recall": 0.667
+    },
+    "followup": {
+      "n": 5,
+      "context_recall": 1.0
+    },
+    "yes_no": {
+      "n": 4,
+      "context_recall": 0.917
+    },
+    "timeline": {
+      "n": 2,
+      "context_recall": 0.625
+    },
+    "empty_data": {
+      "n": 3,
+      "context_recall": 1.0
+    }
+  },
+  "rows": [
+    {
+      "id": "g001",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4580,
+      "ms": 723.7
+    },
+    {
+      "id": "g002",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3218,
+      "ms": 442.0
+    },
+    {
+      "id": "g003",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 12,
+      "context_tokens": 2976,
+      "ms": 567.0
+    },
+    {
+      "id": "g004",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 5265,
+      "ms": 407.5
+    },
+    {
+      "id": "g005",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3431,
+      "ms": 514.6
+    },
+    {
+      "id": "g006",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2359,
+      "ms": 364.8
+    },
+    {
+      "id": "g007",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2974,
+      "ms": 386.6
+    },
+    {
+      "id": "g008",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4364,
+      "ms": 445.4
+    },
+    {
+      "id": "g009",
+      "category": "ranking",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 12,
+      "context_tokens": 2876,
+      "ms": 579.8
+    },
+    {
+      "id": "g010",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 12,
+      "context_tokens": 2680,
+      "ms": 404.7
+    },
+    {
+      "id": "g011",
+      "category": "person_lookup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 12,
+      "context_tokens": 3863,
+      "ms": 629.3
+    },
+    {
+      "id": "g012",
+      "category": "ranking",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2585,
+      "ms": 392.6
+    },
+    {
+      "id": "g013",
+      "category": "person_lookup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4833,
+      "ms": 414.5
+    },
+    {
+      "id": "g014",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 12,
+      "context_tokens": 2780,
+      "ms": 453.1
+    },
+    {
+      "id": "g015",
+      "category": "nested",
+      "pool_recall": 0.5,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 14,
+      "context_tokens": 5932,
+      "ms": 632.4
+    },
+    {
+      "id": "g016",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3565,
+      "ms": 386.8
+    },
+    {
+      "id": "g017",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2726,
+      "ms": 486.7
+    },
+    {
+      "id": "g018",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2478,
+      "ms": 503.4
+    },
+    {
+      "id": "g019",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2057,
+      "ms": 516.5
+    },
+    {
+      "id": "g020",
+      "category": "nested",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 2123,
+      "ms": 425.6
+    },
+    {
+      "id": "g021",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 7,
+      "context_tokens": 1787,
+      "ms": 423.3
+    },
+    {
+      "id": "g022",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 7,
+      "context_tokens": 1749,
+      "ms": 478.5
+    },
+    {
+      "id": "g023",
+      "category": "array",
+      "pool_recall": 0.667,
+      "context_recall": 0.0,
+      "missing_in_context": [
+        "public.disease_type_master",
+        "public.questionnaire_code_master",
+        "public.questionnaire_disease_mapping"
+      ],
+      "missing_in_pool": [
+        "public.disease_type_master"
+      ],
+      "context_tables": 13,
+      "context_tokens": 3912,
+      "ms": 498.2
+    },
+    {
+      "id": "g024",
+      "category": "array",
+      "pool_recall": 1.0,
+      "context_recall": 0.667,
+      "missing_in_context": [
+        "public.questionnaire_code_master"
+      ],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4091,
+      "ms": 520.6
+    },
+    {
+      "id": "g025",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2327,
+      "ms": 487.9
+    },
+    {
+      "id": "g026",
+      "category": "join",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3794,
+      "ms": 511.9
+    },
+    {
+      "id": "g027",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3419,
+      "ms": 400.8
+    },
+    {
+      "id": "g028",
+      "category": "person_lookup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2951,
+      "ms": 507.1
+    },
+    {
+      "id": "g029",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 12,
+      "context_tokens": 3209,
+      "ms": 409.4
+    },
+    {
+      "id": "g030",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4429,
+      "ms": 423.5
+    },
+    {
+      "id": "g031",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 3037,
+      "ms": 392.5
+    },
+    {
+      "id": "g032",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 0.5,
+      "missing_in_context": [
+        "public.jivha_master"
+      ],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 5028,
+      "ms": 458.3
+    },
+    {
+      "id": "g033",
+      "category": "person_lookup",
+      "pool_recall": 0.5,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 12,
+      "context_tokens": 3701,
+      "ms": 493.2
+    },
+    {
+      "id": "g034",
+      "category": "cross_module",
+      "pool_recall": 0.667,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [
+        "public.disease_group_master"
+      ],
+      "context_tables": 14,
+      "context_tokens": 4994,
+      "ms": 405.3
+    },
+    {
+      "id": "g035",
+      "category": "synonym",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 5314,
+      "ms": 385.0
+    },
+    {
+      "id": "g036",
+      "category": "aggregate",
+      "pool_recall": 0.667,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 13,
+      "context_tokens": 4488,
+      "ms": 497.4
+    },
+    {
+      "id": "g037",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4403,
+      "ms": 536.6
+    },
+    {
+      "id": "g038",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2641,
+      "ms": 425.1
+    },
+    {
+      "id": "g039",
+      "category": "person_lookup",
+      "pool_recall": 1.0,
+      "context_recall": 0.5,
+      "missing_in_context": [
+        "public.nadi_type_master",
+        "public.nidra_type_master"
+      ],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4325,
+      "ms": 522.6
+    },
+    {
+      "id": "g040",
+      "category": "cross_module",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2012,
+      "ms": 483.4
+    },
+    {
+      "id": "g041",
+      "category": "synonym",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 5315,
+      "ms": 615.0
+    },
+    {
+      "id": "g042",
+      "category": "person_lookup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 2174,
+      "ms": 547.4
+    },
+    {
+      "id": "g043",
+      "category": "cross_module",
+      "pool_recall": 1.0,
+      "context_recall": 0.667,
+      "missing_in_context": [
+        "dwc.dwc_baseline_current_medication"
+      ],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2679,
+      "ms": 575.3
+    },
+    {
+      "id": "g044",
+      "category": "array",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4790,
+      "ms": 516.2
+    },
+    {
+      "id": "g045",
+      "category": "cross_module",
+      "pool_recall": 1.0,
+      "context_recall": 0.667,
+      "missing_in_context": [
+        "rac.rac_onexam_vitals"
+      ],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4708,
+      "ms": 400.9
+    },
+    {
+      "id": "g046",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3976,
+      "ms": 512.7
+    },
+    {
+      "id": "g047",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 1836,
+      "ms": 373.2
+    },
+    {
+      "id": "g048",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4097,
+      "ms": 429.2
+    },
+    {
+      "id": "g049",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4523,
+      "ms": 476.3
+    },
+    {
+      "id": "g050",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2495,
+      "ms": 451.1
+    },
+    {
+      "id": "g051",
+      "category": "table_coverage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4980,
+      "ms": 407.4
+    },
+    {
+      "id": "g052",
+      "category": "synonym",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 3356,
+      "ms": 570.7
+    },
+    {
+      "id": "g053",
+      "category": "temporal",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2690,
+      "ms": 551.7
+    },
+    {
+      "id": "g054",
+      "category": "nested",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4931,
+      "ms": 610.9
+    },
+    {
+      "id": "g055",
+      "category": "aggregate",
+      "pool_recall": 0.5,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [
+        "public.clinic_master"
+      ],
+      "context_tables": 14,
+      "context_tokens": 4620,
+      "ms": 497.9
+    },
+    {
+      "id": "g056",
+      "category": "relative_date",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 5382,
+      "ms": 499.1
+    },
+    {
+      "id": "g057",
+      "category": "relative_date",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 5402,
+      "ms": 524.0
+    },
+    {
+      "id": "g058",
+      "category": "trend",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4795,
+      "ms": 463.2
+    },
+    {
+      "id": "g059",
+      "category": "negation",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3653,
+      "ms": 485.7
+    },
+    {
+      "id": "g060",
+      "category": "percentage",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4986,
+      "ms": 533.5
+    },
+    {
+      "id": "g061",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2421,
+      "ms": 458.1
+    },
+    {
+      "id": "g062",
+      "category": "filter",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 3240,
+      "ms": 415.5
+    },
+    {
+      "id": "g063",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3730,
+      "ms": 418.0
+    },
+    {
+      "id": "g064",
+      "category": "ranking",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2040,
+      "ms": 490.5
+    },
+    {
+      "id": "g065",
+      "category": "ranking",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2421,
+      "ms": 427.2
+    },
+    {
+      "id": "g066",
+      "category": "ranking",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 8,
+      "context_tokens": 1952,
+      "ms": 496.9
+    },
+    {
+      "id": "g067",
+      "category": "aggregate",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2598,
+      "ms": 497.3
+    },
+    {
+      "id": "g068",
+      "category": "location",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 2113,
+      "ms": 397.2
+    },
+    {
+      "id": "g069",
+      "category": "negation",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4288,
+      "ms": 540.5
+    },
+    {
+      "id": "g070",
+      "category": "negation",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4327,
+      "ms": 503.5
+    },
+    {
+      "id": "g071",
+      "category": "negation",
+      "pool_recall": 0.333,
+      "context_recall": 0.667,
+      "missing_in_context": [
+        "public.clinic_master"
+      ],
+      "missing_in_pool": [
+        "public.clinic_master",
+        "public.patient_master"
+      ],
+      "context_tables": 14,
+      "context_tokens": 4518,
+      "ms": 515.9
+    },
+    {
+      "id": "g072",
+      "category": "typo",
+      "pool_recall": 0.0,
+      "context_recall": 0.0,
+      "missing_in_context": [
+        "rac.rac_visit_master"
+      ],
+      "missing_in_pool": [
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 0,
+      "context_tokens": 0,
+      "ms": 364.3
+    },
+    {
+      "id": "g073",
+      "category": "synonym",
+      "pool_recall": 0.333,
+      "context_recall": 0.0,
+      "missing_in_context": [
+        "dwc.dwc_baseline_comorbidities",
+        "public.comorbidity_master",
+        "rac.rac_baseline_comorbidities"
+      ],
+      "missing_in_pool": [
+        "dwc.dwc_baseline_comorbidities",
+        "public.comorbidity_master"
+      ],
+      "context_tables": 12,
+      "context_tokens": 4240,
+      "ms": 403.0
+    },
+    {
+      "id": "g074",
+      "category": "language",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 1981,
+      "ms": 411.3
+    },
+    {
+      "id": "g075",
+      "category": "language",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2803,
+      "ms": 398.7
+    },
+    {
+      "id": "g076",
+      "category": "abbreviation",
+      "pool_recall": 0.0,
+      "context_recall": 0.667,
+      "missing_in_context": [
+        "rac.rac_onexam_bp_pr"
+      ],
+      "missing_in_pool": [
+        "public.patient_master",
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 9,
+      "context_tokens": 2568,
+      "ms": 534.7
+    },
+    {
+      "id": "g077",
+      "category": "synonym",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3623,
+      "ms": 419.8
+    },
+    {
+      "id": "g078",
+      "category": "synonym",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3960,
+      "ms": 471.9
+    },
+    {
+      "id": "g079",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2524,
+      "ms": 412.9
+    },
+    {
+      "id": "g080",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 4030,
+      "ms": 516.7
+    },
+    {
+      "id": "g081",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2703,
+      "ms": 499.3
+    },
+    {
+      "id": "g082",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2690,
+      "ms": 508.9
+    },
+    {
+      "id": "g083",
+      "category": "followup",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2720,
+      "ms": 451.9
+    },
+    {
+      "id": "g084",
+      "category": "yes_no",
+      "pool_recall": 0.5,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 12,
+      "context_tokens": 4342,
+      "ms": 452.0
+    },
+    {
+      "id": "g085",
+      "category": "yes_no",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 2656,
+      "ms": 423.9
+    },
+    {
+      "id": "g086",
+      "category": "yes_no",
+      "pool_recall": 0.667,
+      "context_recall": 0.667,
+      "missing_in_context": [
+        "rac.rac_visit_master"
+      ],
+      "missing_in_pool": [
+        "rac.rac_visit_master"
+      ],
+      "context_tables": 13,
+      "context_tokens": 4175,
+      "ms": 443.7
+    },
+    {
+      "id": "g087",
+      "category": "yes_no",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 13,
+      "context_tokens": 3684,
+      "ms": 403.2
+    },
+    {
+      "id": "g088",
+      "category": "timeline",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 10,
+      "context_tokens": 2706,
+      "ms": 435.1
+    },
+    {
+      "id": "g089",
+      "category": "timeline",
+      "pool_recall": 0.5,
+      "context_recall": 0.25,
+      "missing_in_context": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_onexam_vitals",
+        "rac.rac_visit_master"
+      ],
+      "missing_in_pool": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_onexam_vitals"
+      ],
+      "context_tables": 9,
+      "context_tokens": 3142,
+      "ms": 403.4
+    },
+    {
+      "id": "g090",
+      "category": "empty_data",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 11,
+      "context_tokens": 3612,
+      "ms": 543.0
+    },
+    {
+      "id": "g091",
+      "category": "empty_data",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 9,
+      "context_tokens": 3004,
+      "ms": 455.0
+    },
+    {
+      "id": "g092",
+      "category": "empty_data",
+      "pool_recall": 1.0,
+      "context_recall": 1.0,
+      "missing_in_context": [],
+      "missing_in_pool": [],
+      "context_tables": 14,
+      "context_tokens": 3686,
+      "ms": 405.0
+    }
+  ]
+}

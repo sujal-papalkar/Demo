@@ -24,6 +24,8 @@ class Turn:
     result_preview: str = ""
     row_count: int | None = None
     status: str = "ok"
+    clarifying_question: str = ""                     # what the bot asked back (status clarify)
+    options: list[str] = field(default_factory=list)  # the choices it offered
     ts: float = field(default_factory=time.time)
 
 

@@ -12,7 +12,10 @@ llm:
   effort_rewrite: low
   effort_select: low
   effort_generate: high
-  effort_answer: low
+  effort_answer: none      # the summary needs no reasoning: ~1 s instead of 1-3.7 s (OpenAI; use low for anthropic)
+  # model_by_stage: {answer: gpt-5.4-mini}   # optional other model per stage (measured: not faster here)
+  effort_repair: medium     # a second try after a failed check: faster than the first
+  question_timeout_s: 60    # stop a question after this many seconds, with a clear message (0 = no limit)
   max_llm_calls: 6          # hard cap per question (normal path uses 3-4)
 
 metadata:
@@ -24,11 +27,14 @@ metadata:
   system_table_patterns: ["alembic_version", "*_audit", "audit_*", "redis_*", "*_failed_event", "chatbot_*"]
   # Rules added to the SQL prompt. Confirm each with the application team before production.
   business_rules:
-    - "Rows with is_active = false are soft-deleted: add <alias>.is_active = true (or IS NOT FALSE) for every table that has is_active, unless the user asks about inactive/deleted records."
+    - "Rows with is_active = false are soft-deleted: add <alias>.is_active = true for every table whose rows you count, list or filter on (patients, visits, clinical records), unless the user asks about inactive/deleted records. Do not drop records because a lookup or user row they point to is inactive: do not filter tables joined only for labels by is_active."
     - "A visit is a row of rac.rac_visit_master (shared by the RAC and DWC modules); DWC clinical tables link to it through visit_id. Visit date is rac_visit_master.visit_date."
-    - "Doctors are rows of public.user_master with is_doctor = true; show first_name || ' ' || last_name only if PII is allowed, otherwise username."
-    - "Patient age: prefer age_in_years; if NULL derive from birth_date with date_part('year', age(birth_date))."
+    - "Doctors are rows of public.user_master. The doctor of a record is the user its own column points to (consulted_by, physician_id, issued_by_doctor_id ...): do not add is_doctor = true to such joins. Use is_doctor = true only when listing doctors as such ('all doctors', 'doctors with no patients'). Show first_name || ' ' || last_name only if PII is allowed, otherwise username."
+    - "Patient age: prefer age_in_years. Derive it from birth_date (date_part('year', age(birth_date))) only when age_in_years is NULL AND this user may see PII; any user may filter on birth_date, but only PII users may see a value computed from it."
     - "To find a person by name, match the name the user typed with ILIKE '%...%' against first_name || ' ' || COALESCE(middle_name || ' ', '') || last_name (and each name column), never with = on one column; every word the user typed must match."
+    - "A module name without a stage (a clinical area that has both baseline_* and visit_* tables) means the records of BOTH its baseline and visit tables: combine them with UNION and count each patient once. Read one stage only when the question names it (baseline / visit)."
+    - "When the user asks for patients (or other records) without words like how many / count / number / total count, return a LIST of them (id plus the requested fields), not a count. Words like list / show / give me the list ask for a list even when the question also says 'total' or 'all'."
+    - "A place name (city, district, state) matches every place whose name contains it, e.g. a city also matches its 'New ...' or 'North ...' areas: use TRIM(column) ILIKE '%name%', not equality."
 
 retrieval:
   candidate_tables: 30
@@ -37,6 +43,10 @@ retrieval:
   max_columns_per_table: 25
   llm_table_selection: true
   embeddings: false         # phase 6: dense search over schema text; measured no gain (see docs/BUILD_PLAN.md)
+  semantic_values: true     # vector similarity over lookup-list labels (reference names only, never patient data)
+  parallel_search: true     # run the searches at the same time (same results, a little faster)
+  rerank: false             # re-order candidate tables by meaning before the LLM picks; turn on after measuring
+  rerank_weight: 0.3        # share of the ranking that comes from meaning (the rest from keyword/value/concept search)
 
 # Phase 4: rule checks after each query; one regeneration, then a caveat if still flagged.
 verify:
@@ -68,6 +78,19 @@ api:
   # the same gateway/proxy as the API (recommended); add e.g. "https://chat.example.com" otherwise.
   cors_origins: []
   expose_sql: true
+
+# Who the caller is (see nl2sql/api/app.py).
+#   gateway: the main app's gateway logs the user in and forwards X-User-* headers + X-Gateway-Token.
+#   session: the chatbot asks the main app's "who am I" endpoint with the browser's own login cookie.
+auth:
+  mode: gateway
+  session_url: ""            # session mode: e.g. https://<main app api>/auth/me
+  cache_seconds: 60          # a confirmed login is reused this long
+  role_map: {}               # main-app role -> chatbot roles, decided by the business, e.g.
+                             #   SUPER_ADMIN: [admin, pii_viewer]
+                             #   DOCTOR: [doctor, pii_viewer]
+                             # unmapped roles are kept lowercased; only "admin" sees every clinic,
+                             # only allow_pii_roles see personal data
 
 observability:
   log_dir: logs              # backend/logs: app.log, errors.log, usage-YYYY-MM.jsonl

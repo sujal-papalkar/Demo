@@ -10,3 +10,11 @@ dist/
 .venv/
 venv/
 logs/
+
+# local env copies and backups (hold secrets); examples stay tracked
+.env.*
+!.env.example
+
+# local catalog backups made before rebuilds (the live catalog is backend/data/catalog.json)
+backend/data/backup-*/
+backend/data/catalog.before-*.json

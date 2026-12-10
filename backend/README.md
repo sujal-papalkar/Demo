@@ -49,6 +49,8 @@ and queries through a read-only role.
  prune:   per-table column budget, audit columns hidden, secrets never shown   (~1.8k tokens)
    ▼
  generate SQL (LLM, high effort, JSON: ok | clarify | unanswerable + assumptions)
+   (clarify: the question and its options are kept in the conversation, so a reply such as
+    "the first one" is read as the answer to it)
    ▼
  validate + rewrite (sqlglot AST)  ──error──► repair loop (≤2, error + hints fed back)
    ▼
@@ -71,7 +73,7 @@ and queries through a read-only role.
 | `execution/` | `executor.py` (psycopg pool, READ ONLY, statement/lock/idle timeouts, EXPLAIN guard) |
 | `llm/` | `base.py` (protocol, usage, FakeLLM for tests), `openai_client.py` (default: OpenAI Responses API, strict JSON-schema output, per-stage reasoning effort, automatic prompt caching, `store=false`), `anthropic_client.py` (optional Claude provider). Pick with `llm.provider` / `llm.model` in `settings.yaml` |
 | `memory/` | session history (bounded, TTL) and SQL cache — swap for Redis/Postgres via the same interface |
-| `api/` | FastAPI: `POST /v1/chat`, `POST /v1/feedback`, `DELETE /v1/sessions/{id}`, `GET /v1/me`, `GET /health` (CORS and SQL visibility in `settings.yaml` → `api:`) |
+| `api/` | FastAPI: `POST /v1/chat`, `POST /v1/chat/stream` (same answer, sent as it is made), `POST /v1/feedback`, `DELETE /v1/sessions/{id}`, `GET /v1/me`, `GET /health` (CORS and SQL visibility in `settings.yaml` → `api:`) |
 | `evaluation/` | golden-set runner (gold-check, retrieval, end-to-end), `harvest.py` (test drafts from usage), `examples_review.py` (few-shot examples from thumbs-up) |
 
 ### Defence in depth for "read-only"
@@ -109,6 +111,46 @@ questions from real users before trusting it.
 
 ## 4. Setup
 
+### Which database (2026-12-10)
+
+The chatbot reads the main Rasayu application's database, `rasayu` (schema version 0121: 22,020
+patients, 110,001 visits), on the same PostgreSQL server. Until 2026-12-10 it used `rasayu_DB`, a
+small, older copy (20 patients, schema 0116). Switching was a settings change only:
+
+1. `NL2SQL_DATABASE__DSN` in `backend/.env` names the database (old value kept in
+   `backend/.env.backup-rasayu_DB`, ignored by git; old catalog in `data/backup-rasayu_DB-20261210/`).
+2. `python -m nl2sql build-catalog` (read-only) refreshed tables, list values, row counts and the
+   "(no rows)" marks: 13 new tables (chikitsa plan, CRF prescriptions...), 215 tables with no rows.
+3. Restart the backend.
+
+To be done before production: log in with a read-only database role instead of `postgres`.
+The test sets were written for `rasayu_DB`: all their SQL still runs on `rasayu` (none slower than
+3 s), but 43 of 172 expected answers are empty there (test patients' names, DWC diagnoses...), so
+accuracy on `rasayu` needs a test set made from its own data.
+
+`eval/golden_rasayu_100.yaml` is that set (2026-12-10): golden_new_100 with 34 questions rewritten to
+data `rasayu` holds (RAC visits and examinations; person questions use patient ids because the
+generated patients share names) and 12 kept as "no records" tests. First run: 91/100 (88 + 3 test
+defects fixed: rounding and ties), $0.145, median 9.2 s, slowest 10% 20 s
+(`eval/reports/e2e-rasayu100-20261210.json`).
+
+General fixes after that run (2026-12-10; none is tied to a question):
+- Join paths: a lookup list is an end point, never a bridge between two record tables; tables with
+  no rows are avoided as bridges. When the question needs a hub (clinic_master), every shown table's
+  own column to it is listed as a join too.
+- List-of-ids links (`symptom_ids int[]`): an exact name match now wins a tie
+  (symptom_master over symptom_type_master); looser matches stay unlinked.
+- Empty answer or a count of 0: tables with data that keep the same kind of record (at least half of
+  the empty table's lists, about the same records) are suggested; filters on a column that is empty
+  for >95% of rows are flagged.
+- "Unanswerable": the free-text notes of related tables are searched for the question's words first.
+- A module name that is also a stored value ("RAC visits") must be a filter when the table read also
+  holds rows of other values (checked with a read-only count).
+Re-run of the 19 affected questions plus 4 clinic questions: 23 of 23 pass, after two test choices
+were accepted: g031 answers from the occupation recorded on DWC patients (the lifestyle work table is
+empty) and g067 leaves out patients with no language recorded.
+
+
 Create the virtual environment once (`backend/.venv`), then activate it in each new terminal:
 
 ```powershell
@@ -134,6 +176,22 @@ python -m nl2sql build-catalog
 lookup values.) Example values of ordinary text columns (gender, city, status) come from `pg_stats`; where the
 database has never been ANALYZEd, `build-catalog` samples them itself (read-only, at most `metadata.sample_rows`
 rows per column, PII and free-text columns skipped; turn off with `metadata.sample_text_values: false`).
+Table sizes come from Postgres statistics; tables it has no size for are counted (read-only,
+`count(*)` over at most `metadata.count_rows_cap` rows, with a time limit; `metadata.count_rows: false`
+turns it off), so the catalog has real row counts without ANALYZE. Counted tables with no rows are
+shown to the model as "(no rows)": it prefers a table with data that records the same thing, and
+an answer read only from empty tables is "none", not "unanswerable".
+
+The understand step's database words (clinical names for the user's words: "BP" -> hypertension,
+"sugar" -> diabetes mellitus, only when no number is given) are also searched one by one, so the
+tables that record them are not pushed out by everyday words, and the table picker sees them as
+DATABASE WORDS.
+
+People named in a question ("Kavita More's diagnosis", "patients of Dr. Arvind Sharma") are found
+in the stored first/middle/last names (`retrieval.person_names`), so their table is in the schema
+even without the word "patient". Names are read through the executor, kept in memory only, never
+logged, reloaded every `retrieval.person_names_ttl_s`; a match needs two neighbouring words of one
+person or one capitalised first name. Users who may not see personal data get no name matches.
 Re-run `build-catalog` after large data changes so these values stay current. The model API key comes from `OPENAI_API_KEY` (in `.env` or the environment). The model is `llm.model` in `config/settings.yaml` (default `gpt-6-luna`); set `llm.reasoning_effort: false` for non-reasoning models. To use Claude instead, set `llm.provider: anthropic`, a Claude model and `ANTHROPIC_API_KEY`.
 
 ```powershell
@@ -152,8 +210,17 @@ python -m nl2sql chat
 python -m nl2sql serve --port 8000
 ```
 
-API identity is passed by your app or gateway (`X-Gateway-Token`, `X-User-Id`, `X-User-Roles`,
-`X-Clinic-Ids`, `X-Hospital-Ids`). With no scope and no `admin` role, requests **fail closed**.
+Login (`auth.mode` in `settings.yaml`); with no scope and no `admin` role, requests **fail closed**:
+
+- `gateway` (default): your app or gateway logs the user in and passes `X-Gateway-Token`,
+  `X-User-Id`, `X-User-Roles`, `X-Clinic-Ids`, `X-Hospital-Ids`.
+- `session`: the chatbot checks the user's own login with the main application. It forwards the
+  request's cookie / `Authorization` header to `auth.session_url` (the main app's "who am I"
+  endpoint, e.g. `/auth/me`) and uses the returned user's `id`, `roles`, `hospital` and `clinics`.
+  Main-app roles become chatbot roles through `auth.role_map` (e.g. `SUPER_ADMIN: [admin, pii_viewer]`);
+  a confirmed login is reused for `auth.cache_seconds`. `X-User-*` headers are ignored. If the
+  frontend is served from another origin than the API, set `VITE_API_CREDENTIALS=include` in the
+  frontend and the frontend's URL in `api.cors_origins`.
 
 ## 5. Evaluation
 
@@ -240,12 +307,42 @@ check fires, the SQL is regenerated once, with the problem as feedback:
 - `other_sources`: the term is also stored in another list or in sibling tables (other module or
   stage) that the query did not search;
 - `empty_result`: 0 rows; reports filter values that match nothing stored (read-only probe through
-  the validator and executor, never on PII columns);
+  the validator and executor, never on PII columns), and stored names from any lookup list that are
+  related to the question's words: same word root ("cardiac" -> "Cardiology") or close in meaning
+  (vector similarity), with the tables that record them (added to the schema for the retry). It
+  regenerates only with a lead: a filter value that is not stored, or another table that keeps the
+  term. When every filter value is stored the empty result is genuine: no retry, and the answer says
+  why (`explain_empty`, a few read-only counts): the first step of the query with no rows and the
+  tables behind it that hold no records, or the condition after which nothing is left. One more
+  lead: when the query read tables with no rows and a table about the same subject (a shared name
+  word: panchakarma history -> panchakarma referral) has the search word in its notes or remarks
+  (`verify.text_lead_columns`), it retries once on that table;
 - `missing_names`: names were asked for but not returned (only for users allowed to see PII);
 - `unanswerable_with_matches`: the model gave up although the question's terms match stored values;
 - `unused_values`: the question names a stored value (a city, a condition) the SQL never filters on;
 - `fan_out`: COUNT without DISTINCT of a table while a child table (several rows each) is joined;
 - `impossible_count`: a single count larger than the rows of the table it counts (read-only probe).
+
+Four checks run before the query executes (they need no data and share the same single retry;
+all problems found go back to the model in one message):
+
+- `unknown_join`: a JOIN condition `a.x = b.y` between catalog tables that no relationship supports
+  (no FK either way, not two columns referencing the same table). Checked on every answer key of the
+  test set: no false alarms; it caught a real wrong join (a medicine id joined to a disease list).
+- `intent_mismatch`: a "how many" question answered without counting, or a list question answered
+  with one aggregate number.
+- `text_equality`: text people type (names, places) compared with `=` or `IN` instead of
+  `TRIM(col) ILIKE '%value%'`. Which columns hold typed text is read from the concept catalog
+  (attributes whose snippet matches with ILIKE), not listed by hand.
+- `hidden_filter`: a list filtered on two or more values of one field (two cities, two conditions)
+  that does not return that field, so rows cannot be told apart. Counts are not checked.
+- `grouped_count`: GROUP BY while every output column is an aggregate, so the answer is one
+  unlabeled number per group (usually a "how many" total written per group).
+- `id_without_label`: an output column holds the id of a named record (clinic, role, type, status)
+  and its name is not shown.
+
+Both were run over the SQL of 190 earlier test answers: they flagged only the two answers that
+were wrong (2026-12-09).
 
 If a check still fires after the regeneration, or the call budget is used up, the answer gets a
 short caveat under "Check the data" instead of another model call (`checks` shows `<kind>:caveat`).
@@ -297,14 +394,36 @@ python -m nl2sql examples approve
 ```
 
 validates and appends them to `config/examples.yaml`, where they are used as few-shot examples.
+The running server re-reads the file when it changes (no restart). An example is used only when at
+least `retrieval.examples_min_overlap` (half) of its words occur in the new question.
 Nothing is added automatically. Thumbs-down answers are flagged (`review.feedback: down`, with the
 comment) and listed first by `eval harvest`.
 
-### Optional: semantic search
+### Semantic search
 
-`retrieval.embeddings: true` embeds table descriptions (schema text only, never data) with
-`retrieval.embedding_model` and caches them in `data/embeddings-<catalog version>.json`. Measured on
-the golden set it did not help (see `docs/BUILD_PLAN.md`), so it is off.
+Two separate switches, both using `retrieval.embedding_model`:
+
+- `retrieval.semantic_values: true` (on): vector similarity over the **labels of lookup lists**
+  (diagnoses, conditions, medicines...; reference vocabulary only, never patient records). The
+  question, without its table/column words ("RAC", "visit", "patient"), is embedded once per
+  question and compared with every label; labels at or above `semantic_value_min_similarity`
+  (0.47, measured: unrelated questions stay at or below 0.465) and within `semantic_value_relative`
+  of the best are added as "STORED VALUES CLOSE IN MEANING", and the tables that record them become
+  candidates. They never count as the question naming a value, so they cannot trigger
+  `unused_values` or `other_sources`. Label vectors (256 dimensions) are cached in
+  `data/value-embeddings-256.json` by content hash; only new labels are sent. Cost: about 0.4 s and
+  a fraction of a cent per thousand questions.
+- `retrieval.embeddings: false`: embeds table descriptions (schema text). Measured on the golden
+  set it did not help (see `docs/BUILD_PLAN.md`), so it is off.
+- `retrieval.rerank: false`: a second stage after rank fusion. The best `rerank_pool` (45) fused
+  candidates are re-scored as `(1 - rerank_weight) * fusion + rerank_weight * meaning`, where meaning
+  is the similarity between the question and each table's card (name, role, description, column
+  names; schema text only). Card vectors are cached in `data/table-embeddings-256.json`. Measured
+  on the 89 golden_100 cases with expected tables (2026-12-09), context recall: off 92.1%,
+  weight 0.2 91.9%, 0.3 91.0%, 0.5 89.9%. It does not help, so it stays off.
+- `retrieval.parallel_search: true`: the embedding calls run beside the keyword/value/concept
+  searches. Results are identical; a failed embedding call is skipped (logged) instead of failing
+  the question.
 
 ## 6. Logs and usage tracking
 
@@ -339,6 +458,23 @@ and average / p50 / p95 / max latency, grouped by `day`, `user_id`, `model`, `st
 
 ## 7. Operating it
 
+### Speed (measured 2026-12-10)
+
+Average 13.3 s per question (median 11.4 s): writing the SQL takes 62% (`effort_generate: high`,
+kept on purpose for accuracy); the database takes under 0.1 s. What was done to cut the wait:
+
+- `POST /v1/chat/stream` sends one JSON object per line: `step` events as each stage starts, a
+  `result` event with the table before the written summary, then `done` with exactly what
+  `/v1/chat` returns. The web app shows the real stage and the table about 1.3 s before the summary,
+  and falls back to `/v1/chat` when the backend has no stream endpoint. `/v1/chat` is unchanged.
+- The summary step runs with `effort_answer: none`: about 1.0 s every time instead of 1.0-3.7 s, same
+  wording quality (another model, gpt-5.4-mini, was not faster). `llm.model_by_stage` can still give a
+  stage its own model; give it a price under `observability.pricing` so cost stays correct.
+- `other_sources` no longer asks for a second SQL attempt because of tables that hold no rows. It
+  caused 13 of 18 second attempts in the logs; replayed on 342 logged queries, all 13 pointed only
+  at empty tables. A second attempt costs about 10 s.
+
+
 * **Schema changes**: re-run `build-catalog` (CI or nightly). The fingerprint changes and the SQL
   cache invalidates itself.
 * **Improving accuracy without code**: add glossary synonyms for user words that miss, glossary
@@ -348,8 +484,17 @@ and average / p50 / p95 / max latency, grouped by `day`, `user_id`, `model`, `st
 * **Scaling to 1,000+ tables**: indexes are sparse and built in memory in under a second. Turn on
   `retrieval.embeddings` with any `Embedder` to add semantic recall. Raise `candidate_tables` before
   raising `max_context_tables`.
+* **Time limit**: `llm.question_timeout_s` (60 s) covers all model calls of one question. Each call
+  gets at most the time left (SDK retries only while they fit); the regeneration after a failed
+  check is skipped when the first try took longer than the time left (the answer then carries the
+  caveat) and runs at `effort_repair` (medium); the summary falls back to plain text. When time runs
+  out the user gets a clear message and the usage record has `error_kind: timeout`.
 * **Latency/cost levers**: per-stage effort in `settings.yaml`; disable `llm_table_selection` to save
   one call (recall stays high, context gets noisier). The static system prompts are prompt-cached.
+
+* **Database statistics**: the chatbot no longer needs them (`build-catalog` counts tables itself).
+  ANALYZE still helps Postgres plan queries faster: the DBA can run `sql/analyze_for_dba.sql`
+  (dwc/rac/public; no data changes).
 
 ## 8. Open items to confirm with the application team
 

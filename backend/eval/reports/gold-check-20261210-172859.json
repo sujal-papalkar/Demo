@@ -1,0 +1,688 @@
+{
+  "total": 87,
+  "valid": 87,
+  "cases": [
+    {
+      "id": "g001",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_referral_master"
+      ]
+    },
+    {
+      "id": "g002",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_referral_master"
+      ]
+    },
+    {
+      "id": "g003",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_referral_master"
+      ]
+    },
+    {
+      "id": "g004",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_treatment_master"
+      ]
+    },
+    {
+      "id": "g005",
+      "ok": true,
+      "tables": [
+        "public.patient_panchakarma_treatment_master"
+      ]
+    },
+    {
+      "id": "g006",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master",
+        "public.patient_panchakarma_treatment_master"
+      ]
+    },
+    {
+      "id": "g007",
+      "ok": true,
+      "tables": [
+        "public.patient_conversion_probability_master"
+      ]
+    },
+    {
+      "id": "g008",
+      "ok": true,
+      "tables": [
+        "public.patient_conversion_probability_master"
+      ]
+    },
+    {
+      "id": "g009",
+      "ok": true,
+      "tables": [
+        "public.patient_reference_master"
+      ]
+    },
+    {
+      "id": "g010",
+      "ok": true,
+      "tables": [
+        "public.patient_reference_master"
+      ]
+    },
+    {
+      "id": "g011",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "public.patient_reference_master"
+      ]
+    },
+    {
+      "id": "g012",
+      "ok": true,
+      "tables": [
+        "public.patient_assigned_physician_master"
+      ]
+    },
+    {
+      "id": "g013",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g014",
+      "ok": true,
+      "tables": [
+        "public.patient_email_contact_master"
+      ]
+    },
+    {
+      "id": "g015",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g016",
+      "ok": true,
+      "tables": [
+        "public.patient_external_portal_master"
+      ]
+    },
+    {
+      "id": "g017",
+      "ok": true,
+      "tables": [
+        "public.role_master",
+        "public.user_role_mapping"
+      ]
+    },
+    {
+      "id": "g018",
+      "ok": true,
+      "tables": [
+        "public.user_master"
+      ]
+    },
+    {
+      "id": "g019",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.user_hospital_clinic_mapping"
+      ]
+    },
+    {
+      "id": "g020",
+      "ok": true,
+      "tables": [
+        "public.user_hospital_clinic_mapping"
+      ]
+    },
+    {
+      "id": "g021",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.questionnaire_master"
+      ]
+    },
+    {
+      "id": "g022",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.questionnaire_code_master",
+        "public.questionnaire_master"
+      ]
+    },
+    {
+      "id": "g023",
+      "ok": true,
+      "tables": [
+        "public.disease_type_master",
+        "public.questionnaire_code_master",
+        "public.questionnaire_disease_mapping"
+      ]
+    },
+    {
+      "id": "g024",
+      "ok": true,
+      "tables": [
+        "public.questionnaire_code_master",
+        "public.questionnaire_disease_mapping",
+        "public.symptom_master"
+      ]
+    },
+    {
+      "id": "g025",
+      "ok": true,
+      "tables": [
+        "public.questionnaire_response"
+      ]
+    },
+    {
+      "id": "g026",
+      "ok": true,
+      "tables": [
+        "public.nadi_type_master",
+        "rac.rac_onexam_ayurvedic",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g027",
+      "ok": true,
+      "tables": [
+        "public.certificate_type_master",
+        "rac.rac_patient_certificate"
+      ]
+    },
+    {
+      "id": "g028",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_vitals",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g029",
+      "ok": true,
+      "tables": [
+        "public.slr_test_result_master",
+        "rac.rac_onexam_systemic"
+      ]
+    },
+    {
+      "id": "g030",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_urine"
+      ]
+    },
+    {
+      "id": "g031",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g032",
+      "ok": true,
+      "tables": [
+        "public.jivha_master",
+        "rac.rac_onexam_ayurvedic"
+      ]
+    },
+    {
+      "id": "g033",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g034",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_allopathy_diagnosis",
+        "dwc.dwc_visit_allopathy_diagnosis",
+        "public.disease_group_master",
+        "rac.rac_baseline_allopathy_diagnosis",
+        "rac.rac_visit_allopathy_diagnosis"
+      ]
+    },
+    {
+      "id": "g035",
+      "ok": true,
+      "tables": [
+        "public.bp_position_master",
+        "rac.rac_onexam_bp_pr"
+      ]
+    },
+    {
+      "id": "g036",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_onexam_vitals",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g037",
+      "ok": true,
+      "tables": [
+        "public.auscultation_finding_master",
+        "rac.rac_onexam_auscultation_detail"
+      ]
+    },
+    {
+      "id": "g038",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g039",
+      "ok": true,
+      "tables": [
+        "public.nadi_type_master",
+        "public.nidra_type_master",
+        "rac.rac_onexam_ayurvedic",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g040",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g041",
+      "ok": true,
+      "tables": [
+        "public.nadi_type_master",
+        "rac.rac_onexam_ayurvedic"
+      ]
+    },
+    {
+      "id": "g042",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g043",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_current_medication",
+        "dwc.dwc_visit_medicine",
+        "public.medicine_generic_master",
+        "rac.rac_baseline_current_medicines",
+        "rac.rac_visit_current_medicines"
+      ]
+    },
+    {
+      "id": "g044",
+      "ok": true,
+      "tables": [
+        "public.questionnaire_code_master",
+        "public.questionnaire_disease_mapping"
+      ]
+    },
+    {
+      "id": "g045",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_onexam_vitals",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g046",
+      "ok": true,
+      "tables": [
+        "public.temperature_site_master",
+        "rac.rac_onexam_vitals"
+      ]
+    },
+    {
+      "id": "g047",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g048",
+      "ok": true,
+      "tables": [
+        "public.palpation_finding_master",
+        "public.palpation_region_master",
+        "rac.rac_onexam_palpation_detail"
+      ]
+    },
+    {
+      "id": "g049",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_eye"
+      ]
+    },
+    {
+      "id": "g050",
+      "ok": true,
+      "tables": [
+        "public.slr_test_result_master",
+        "rac.rac_onexam_systemic"
+      ]
+    },
+    {
+      "id": "g051",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_vitals"
+      ]
+    },
+    {
+      "id": "g052",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_past_medical_history",
+        "public.disease_master"
+      ]
+    },
+    {
+      "id": "g053",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g054",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g055",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g056",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g057",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g058",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g059",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g060",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g061",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g062",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g063",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g064",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master"
+      ]
+    },
+    {
+      "id": "g065",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g066",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g067",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g068",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g069",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g070",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g071",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_master",
+        "public.patient_panchakarma_referral_master"
+      ]
+    },
+    {
+      "id": "g072",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g073",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_comorbidities",
+        "dwc.dwc_visit_comorbidity",
+        "public.comorbidity_master",
+        "rac.rac_baseline_comorbidities",
+        "rac.rac_visit_comorbidities"
+      ]
+    },
+    {
+      "id": "g074",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g075",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g076",
+      "ok": true,
+      "tables": [
+        "public.patient_master",
+        "rac.rac_onexam_bp_pr",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g077",
+      "ok": true,
+      "tables": [
+        "rac.rac_onexam_vitals"
+      ]
+    },
+    {
+      "id": "g078",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g079",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g080",
+      "ok": true,
+      "tables": [
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g081",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "public.patient_address_master",
+        "public.patient_master",
+        "public.patient_panchakarma_referral_master"
+      ]
+    },
+    {
+      "id": "g082",
+      "ok": true,
+      "tables": [
+        "public.clinic_master",
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g083",
+      "ok": true,
+      "tables": [
+        "public.patient_address_master",
+        "public.patient_master"
+      ]
+    },
+    {
+      "id": "g088",
+      "ok": true,
+      "tables": [
+        "rac.rac_visit_master"
+      ]
+    },
+    {
+      "id": "g090",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_family_history",
+        "rac.rac_baseline_family_history"
+      ]
+    },
+    {
+      "id": "g091",
+      "ok": true,
+      "tables": [
+        "dwc.dwc_baseline_surgical_history",
+        "rac.rac_baseline_surgical_history"
+      ]
+    },
+    {
+      "id": "g092",
+      "ok": true,
+      "tables": [
+        "rac.biochemical_patient_report"
+      ]
+    }
+  ]
+}
