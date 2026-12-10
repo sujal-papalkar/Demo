@@ -1,6 +1,7 @@
 {
  "source": "postgres",
  "version": "5875aa6af65d7c9a",
+ "schema_signature": "98ca185d722fa833",
  "tables": [
   {
    "schema": "public",

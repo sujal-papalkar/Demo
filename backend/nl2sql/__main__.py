@@ -29,6 +29,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build-catalog"); b.add_argument("--pgerd")
     sub.add_parser("build-concepts", help="write config/concepts.generated.yaml from data/catalog.json")
+    sub.add_parser("check-schema", help="exit 1 when the database schema changed since build-catalog")
     i = sub.add_parser("inspect"); i.add_argument("question")
     a = sub.add_parser("ask"); a.add_argument("question"); a.add_argument("--dry-run", action="store_true")
     a.add_argument("--clinics", default=None, help="comma-separated clinic ids to scope as")
@@ -64,6 +65,18 @@ def main(argv=None) -> int:
         print(f"catalog {cat.version}: {len(cat)} tables {dict(roles)}; edges {dict(edges)}; "
               f"inferred {sum(fk.inferred for _, fk in cat.all_foreign_keys())}")
         args.cmd = "build-concepts"
+
+    if args.cmd == "check-schema":
+        import psycopg
+        from .catalog.store import load_catalog, schema_signature
+        with psycopg.connect(settings.database.dsn) as conn:
+            conn.read_only = True
+            live = schema_signature(lambda q: conn.execute(q).fetchall(), settings.database.schemas)
+        built = load_catalog(settings).schema_signature
+        same = live == built
+        print("catalog matches the database schema" if same else
+              f"schema changed (catalog {built or 'unknown'}, database {live}): run `python -m nl2sql build-catalog`")
+        return 0 if same else 1
 
     if args.cmd == "build-concepts":
         from collections import Counter

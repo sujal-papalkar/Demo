@@ -54,13 +54,49 @@ async def lifespan(app: FastAPI):
     if settings.auth.mode == "session" and not settings.auth.session_url:
         raise RuntimeError("auth.mode is 'session' but auth.session_url is not set")
     state["pipeline"] = build_pipeline(settings, execute=bool(settings.database.dsn))
+    watch = None
+    if settings.metadata.schema_check_s > 0 and state["pipeline"].executor is not None:
+        watch = asyncio.create_task(_watch_schema(settings))
     yield
+    if watch is not None:
+        watch.cancel()
     ex = state["pipeline"].executor
     if ex is not None and hasattr(ex, "pool"):
         ex.pool.close()
     if state.get("http") is not None:
         await state.pop("http").aclose()
     _sessions.clear()
+
+
+def _reload_pipeline(settings) -> None:
+    """Switch to a pipeline built from the rebuilt catalog. The LLM client, database pool, chat
+    history and SQL cache carry over (cache keys include the catalog version, so old SQL is not
+    reused). Requests already running finish with the pipeline they started with."""
+    old = state["pipeline"]
+    new = build_pipeline(settings, llm=old.llm, executor=old.executor)
+    new.sessions, new.cache = old.sessions, old.cache
+    state["pipeline"] = new
+
+
+async def _watch_schema(settings) -> None:
+    """After a migration of the main app's database, rebuild the catalog and switch to it."""
+    from ..catalog.store import refresh_catalog, schema_signature
+    from ..catalog.watch import SchemaWatcher
+    md = settings.metadata
+    watcher = SchemaWatcher(
+        known=state["pipeline"].catalog.schema_signature,
+        signature=lambda: schema_signature(lambda q: state["pipeline"].executor.run(q, 10).rows,
+                                           settings.database.schemas),
+        rebuild=lambda: refresh_catalog(settings).schema_signature,
+        reload=lambda: _reload_pipeline(settings),
+        auto_rebuild=md.schema_auto_rebuild)
+    await asyncio.sleep(min(30, md.schema_check_s))      # let startup finish first
+    while True:
+        try:
+            await asyncio.to_thread(watcher.check_once)
+        except Exception:                                # never let the watcher die
+            log.exception("schema check failed")
+        await asyncio.sleep(md.schema_check_s)
 
 
 app = FastAPI(title="NL2SQL", version="1.0", lifespan=lifespan)

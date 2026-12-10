@@ -128,6 +128,7 @@ class Catalog:
     tables: dict[str, Table]                 # keyed by fqn
     source: str = "unknown"
     version: str = ""
+    schema_signature: str = ""               # live schema when built (store.schema_signature)
 
     # ------------------------------------------------------------------ access
     def get(self, fqn: str) -> Table | None:
@@ -171,6 +172,7 @@ class Catalog:
     def to_json(self) -> str:
         return json.dumps(
             {"source": self.source, "version": self.version or self.fingerprint(),
+             "schema_signature": self.schema_signature,
              "tables": [asdict(t) for t in self.tables.values()]},
             default=lambda o: o.value if isinstance(o, Enum) else str(o), indent=1)
 
@@ -183,4 +185,5 @@ class Catalog:
             fks = [ForeignKey(**{**f, "role": EdgeRole(f.get("role", "entity"))}) for f in t["foreign_keys"]]
             tbl = Table(**{**t, "columns": cols, "foreign_keys": fks, "role": TableRole(t.get("role", "fact"))})
             tables[tbl.fqn] = tbl
-        return cls(tables=tables, source=raw.get("source", "json"), version=raw.get("version", ""))
+        return cls(tables=tables, source=raw.get("source", "json"), version=raw.get("version", ""),
+                   schema_signature=raw.get("schema_signature", ""))

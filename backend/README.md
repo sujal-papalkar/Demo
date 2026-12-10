@@ -472,6 +472,31 @@ and average / p50 / p95 / max latency, grouped by `day`, `user_id`, `model`, `st
 
 ## 7. Operating it
 
+### After a migration of the main app's database (2026-12-10)
+
+The chatbot works from a snapshot of the schema (`data/catalog.json`). The snapshot stores a short
+signature of the live schema: every column and type, every foreign key, and the main app's
+migration version (`public.alembic_version`). The running API compares it with the database every
+`metadata.schema_check_s` seconds (default 300; one query of about 50 ms). After a migration it
+rebuilds the snapshot (read-only, a few seconds on `rasayu`) and switches to it **without a
+restart**: database connections and chat history carry over; questions asked during the rebuild are
+answered with the old snapshot. A failed rebuild is logged and retried at the next check. Set
+`metadata.schema_auto_rebuild: false` to only log a warning instead.
+
+In the main app's deployment, right after `alembic upgrade head`, also run (immediate update instead
+of waiting up to 5 minutes; the command exits 1 when the snapshot is out of date):
+
+```powershell
+python -m nl2sql check-schema
+```
+
+```powershell
+python -m nl2sql build-catalog
+```
+
+Run several API copies? Each one checks and rebuilds by itself; they write the same file, which is
+replaced in one step, so this is safe.
+
 ### Speed (measured 2026-12-10)
 
 Average 13.3 s per question (median 11.4 s): writing the SQL takes 62% (`effort_generate: high`,

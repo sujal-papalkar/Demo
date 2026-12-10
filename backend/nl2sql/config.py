@@ -74,6 +74,10 @@ class MetadataCfg(BaseModel):
     # time instead: read-only, bounded rows per column, a per-query timeout, PII/secret columns skipped.
     sample_text_values: bool = True
     sample_rows: int = 10000
+    # The API compares the catalog with the live schema every schema_check_s seconds (0 = never) and,
+    # after a migration, rebuilds it and switches to it without a restart (schema_auto_rebuild).
+    schema_check_s: int = 300
+    schema_auto_rebuild: bool = True
     count_rows: bool = True          # count tables Postgres has no statistics for (no ANALYZE needed)
     count_rows_cap: int = 100000
     sample_max_values: int = 20

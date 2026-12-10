@@ -24,6 +24,8 @@ metadata:
   glossary_path: config/glossary.yaml
   examples_path: config/examples.yaml
   excluded_schemas: [chatbot]
+  schema_check_s: 300         # compare the catalog with the live schema every 5 min (0 = never)
+  schema_auto_rebuild: true   # after a migration: rebuild the catalog and switch to it, no restart
   system_table_patterns: ["alembic_version", "*_audit", "audit_*", "redis_*", "*_failed_event", "chatbot_*"]
   # Rules added to the SQL prompt. Confirm each with the application team before production.
   business_rules:
