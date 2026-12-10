@@ -109,7 +109,7 @@ _MAX_SESSIONS = 5000
 
 def session_user_from_profile(body: Any, role_map: dict[str, list[str]]) -> UserContext:
     """Map the main application's user profile ({"user": {...}} or the user object itself) to a
-    UserContext: id, roles (through auth.role_map; unmapped roles kept, lowercased), the hospital and
+    UserContext: id, roles (through auth.role_map; an unmapped role gives none), the hospital and
     the assigned clinics. A user mapped to the chatbot role "admin" sees every hospital and clinic.
     Raises ValueError when the profile has no user id."""
     u = body.get("user", body) if isinstance(body, dict) else None
@@ -122,7 +122,7 @@ def session_user_from_profile(body: Any, role_map: dict[str, list[str]]) -> User
     for r in raw:
         r = str(r).strip()
         if r:
-            roles.update(role_map.get(r, role_map.get(r.upper(), [r.lower()])))
+            roles.update(role_map.get(r, role_map.get(r.upper(), [])))
     hospital = u.get("hospital") if isinstance(u.get("hospital"), dict) else None
     clinic_list = u.get("clinics") or (hospital or {}).get("clinics") or []
     clinics = tuple(sorted({int(c["id"]) for c in clinic_list if isinstance(c, dict) and c.get("id") is not None}))

@@ -224,8 +224,9 @@ class AuthCfg(BaseModel):
     forward_headers: list[str] = ["cookie", "authorization"]
     timeout_s: float = 5.0
     cache_seconds: int = 60               # a confirmed login is reused this long (0 = ask every time)
-    # main-application role -> chatbot roles (admin, pii_viewer, ...); unmapped roles are kept,
-    # lowercased. Only roles mapped to "admin" may see every clinic.
+    # main-application role -> chatbot roles (admin, pii_viewer, ...). A role that is not mapped gives
+    # no chatbot role (a main-app role named like a chatbot role, e.g. ADMIN, never passes through).
+    # Only roles mapped to "admin" may see every clinic.
     role_map: dict[str, list[str]] = {}
     # chatbot roles allowed to ask questions (after role_map); anyone else gets 403. Empty = everyone
     # who is signed in.

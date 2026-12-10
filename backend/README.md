@@ -223,11 +223,11 @@ Login (`auth.mode` in `settings.yaml`); with no scope and no `admin` role, reque
   frontend and the frontend's URL in `api.cors_origins`.
 
 Switching to `session` for production (prepared 2026-12-10):
-1. Access (decided 2026-12-10): only the main app's `ADMIN` role uses the chatbot
-   (`auth.role_map: {ADMIN: [admin, pii_viewer]}`, `auth.allowed_roles: [admin]`). An admin sees every
-   clinic and personal data; every other role gets 403. Like every user, an admin can only read: the
-   chatbot runs SELECT queries in read-only transactions. To let more roles in later, map them in
-   `role_map` and add their chatbot role to `allowed_roles`.
+1. Access (decided 2026-12-10): the chatbot has one role, the main app's `SUPER_ADMIN`
+   (`auth.role_map: {SUPER_ADMIN: [admin, pii_viewer]}`, `auth.allowed_roles: [admin]`). It may ask any
+   question (every clinic, personal data) but never create, update or delete: only SELECT queries
+   run, in read-only transactions. Every other role (ADMIN, physicians, data entry, auditors...) gets
+   403. In gateway mode the gateway must send the role `admin` only for super admins.
 2. Serve the chatbot API on the same host as the main app API (Rasayu_BE), for example behind the
    same proxy, so the browser sends the main app's login cookie with chatbot requests.
 3. Set `NL2SQL_AUTH__MODE=session` and `NL2SQL_AUTH__SESSION_URL=https://<main app api>/api/v1/auth/me`

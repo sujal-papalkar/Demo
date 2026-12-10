@@ -88,11 +88,12 @@ auth:
   # Authorization header). Production: NL2SQL_AUTH__SESSION_URL=https://<main app api>/api/v1/auth/me
   session_url: "http://localhost:5000/api/v1/auth/me"
   cache_seconds: 60          # a confirmed login is reused this long
-  # main-app role (role_master.role_name) -> chatbot roles (session mode). Decided 2026-12-10: only the
-  # main app's ADMIN uses the chatbot for now. "admin" sees every clinic and personal data; like every
-  # user it can only read (the chatbot runs SELECT queries in read-only transactions).
+  # main-app role (role_master.role_name) -> chatbot roles (session mode). Decided 2026-12-10: the
+  # chatbot has ONE role - the main app's SUPER_ADMIN. It may ask any question (every clinic, personal
+  # data) but never create, update or delete: only SELECT queries run, in read-only transactions.
+  # Every other main-app role (ADMIN, physicians, data entry, auditors...) is refused.
   role_map:
-    ADMIN: [admin, pii_viewer]
+    SUPER_ADMIN: [admin, pii_viewer]
   # chatbot roles allowed to ask questions (both modes); every other role gets 403
   allowed_roles: [admin]
 

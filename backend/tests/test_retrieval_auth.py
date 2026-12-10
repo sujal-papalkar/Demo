@@ -83,7 +83,9 @@ def test_profile_mapping():
                                             "hospital": {"id": 2, "clinics": [{"id": 5}, {"id": 3}]}}}, m)
     assert (u.user_id, u.roles, u.clinic_ids, u.hospital_ids) == ("7", frozenset({"doctor", "pii_viewer"}), (3, 5), (2,))
     u = session_user_from_profile({"id": 1, "roles": ["NURSE"]}, m)          # unmapped role, no scope
-    assert u.roles == frozenset({"nurse"}) and u.clinic_ids == ()             # fails closed
+    assert u.roles == frozenset() and u.clinic_ids == ()                      # fails closed
+    u = session_user_from_profile({"id": 1, "roles": ["admin"]}, {})          # never passes through
+    assert u.roles == frozenset() and u.clinic_ids == ()
     u = session_user_from_profile({"user": {"id": 1, "roles": ["SUPER_ADMIN"]}}, m)
     assert u.clinic_ids is None and u.hospital_ids is None                    # admin: unrestricted
     for bad in ({"user": {"roles": ["DOCTOR"]}}, {"user": {"id": 3, "is_active": False}}, [1, 2]):
@@ -122,11 +124,11 @@ def test_session_mode_checks_the_main_app_login(monkeypatch, catalog, retriever)
 
 def test_main_app_me_response_with_the_configured_role_map(monkeypatch, catalog, retriever):
     """The shape Rasayu_BE GET /api/v1/auth/me returns, with config/settings.yaml's role_map and
-    allowed_roles: only the main app's ADMIN may use the chatbot, and it sees every clinic."""
+    allowed_roles: only the main app's SUPER_ADMIN may use the chatbot, and it sees every clinic."""
     import nl2sql.api.app as api
     from nl2sql.config import load_settings
     s = load_settings()
-    assert s.auth.role_map == {"ADMIN": ["admin", "pii_viewer"]} and s.auth.allowed_roles == ["admin"]
+    assert s.auth.role_map == {"SUPER_ADMIN": ["admin", "pii_viewer"]} and s.auth.allowed_roles == ["admin"]
     assert s.auth.session_url.endswith("/api/v1/auth/me")
 
     def me(role):
@@ -135,11 +137,11 @@ def test_main_app_me_response_with_the_configured_role_map(monkeypatch, catalog,
                                             "roles": [role], "permissions": [],
                                             "hospital": {"id": 1, "hospital_name": "H",
                                                          "clinics": [{"id": 2, "hospital_id": 1}, {"id": 1, "hospital_id": 1}]}}}
-    admin = api.session_user_from_profile(me("ADMIN"), s.auth.role_map)
+    admin = api.session_user_from_profile(me("SUPER_ADMIN"), s.auth.role_map)
     assert admin.clinic_ids is None and admin.hospital_ids is None          # every clinic
     assert admin.can_see_pii(s.security.allow_pii_roles)
     doc = api.session_user_from_profile(me("JR_PHYSICIAN"), s.auth.role_map)
-    assert doc.roles == frozenset({"jr_physician"}) and doc.clinic_ids == (1, 2)
+    assert doc.roles == frozenset() and doc.clinic_ids == (1, 2)
 
     auth = api.get_settings().auth
     monkeypatch.setattr(auth, "mode", "session")
@@ -148,13 +150,33 @@ def test_main_app_me_response_with_the_configured_role_map(monkeypatch, catalog,
     monkeypatch.setattr(auth, "allowed_roles", s.auth.allowed_roles)
     monkeypatch.setattr(api, "build_pipeline",
                         lambda s, execute=True: NL2SQLPipeline(s, catalog, retriever, FakeLLM({}), None))
-    roles = {"sid=admin": "ADMIN", "sid=doc": "JR_PHYSICIAN", "sid=super": "SUPER_ADMIN"}
+    roles = {"sid=super": "SUPER_ADMIN", "sid=doc": "JR_PHYSICIAN", "sid=admin": "ADMIN"}
     handler = lambda req: httpx.Response(200, json=me(roles[req.headers["cookie"]]))
     with TestClient(api.app) as client:
         api.state["http"] = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-        for cookie, status in (("sid=doc", 403), ("sid=super", 403)):
+        for cookie, status in (("sid=doc", 403), ("sid=admin", 403)):
             r = client.post("/v1/chat", json={"question": "patients per clinic"}, headers={"Cookie": cookie})
             assert r.status_code == status                                  # other roles: refused
             assert client.get("/v1/me", headers={"Cookie": cookie}).json()["can_use"] is False
-        me_admin = client.get("/v1/me", headers={"Cookie": "sid=admin"}).json()
+        me_admin = client.get("/v1/me", headers={"Cookie": "sid=super"}).json()
         assert me_admin["can_use"] is True and me_admin["clinic_ids"] is None
+
+
+def test_the_super_admin_can_read_anything_but_never_write(catalog):
+    from nl2sql.config import load_settings
+    from nl2sql.safety.policy import UserContext
+    from nl2sql.safety.validator import SQLValidator, ValidationError
+    s = load_settings()
+    v = SQLValidator(catalog, s.security, s.database.schemas, s.database.default_search_path)
+    sa = UserContext("2", roles=frozenset(s.auth.role_map["SUPER_ADMIN"]), clinic_ids=None, hospital_ids=None)
+    writes = ["INSERT INTO public.patient_master (id) VALUES (1)", "UPDATE public.patient_master SET gender = 'x'",
+              "DELETE FROM public.patient_master", "TRUNCATE public.patient_master", "DROP TABLE public.patient_master",
+              "CREATE TABLE public.x (id int)", "ALTER TABLE public.patient_master ADD COLUMN x int",
+              "WITH d AS (DELETE FROM public.patient_master RETURNING id) SELECT * FROM d",
+              "SELECT * FROM public.patient_master FOR UPDATE", "GRANT ALL ON public.patient_master TO public",
+              "SELECT set_config('default_transaction_read_only', 'off', false)",
+              "COPY public.patient_master TO '/tmp/x'", "SELECT 1; DELETE FROM public.patient_master"]
+    for sql in writes:
+        with pytest.raises(ValidationError):
+            v.validate(sql, sa)
+    assert v.validate("SELECT COUNT(*) FROM public.patient_master p", sa).sql
