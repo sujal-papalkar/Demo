@@ -88,18 +88,13 @@ auth:
   # Authorization header). Production: NL2SQL_AUTH__SESSION_URL=https://<main app api>/api/v1/auth/me
   session_url: "http://localhost:5000/api/v1/auth/me"
   cache_seconds: 60          # a confirmed login is reused this long
-  # main-app role (role_master.role_name) -> chatbot roles. Used in session mode only. In session mode
-  # every user sees only the clinics the main app assigns to them (its /me hospital.clinics), whatever
-  # the role; the roles decide who sees personal data (security.allow_pii_roles).
-  # PROPOSED 2026-12-10 - a business decision: confirm before switching to session mode.
+  # main-app role (role_master.role_name) -> chatbot roles (session mode). Decided 2026-12-10: only the
+  # main app's ADMIN uses the chatbot for now. "admin" sees every clinic and personal data; like every
+  # user it can only read (the chatbot runs SELECT queries in read-only transactions).
   role_map:
-    SUPER_ADMIN: [admin, pii_viewer]
     ADMIN: [admin, pii_viewer]
-    CLINIC_HEAD: [clinic_head, pii_viewer]
-    SR_PHYSICIAN: [doctor, pii_viewer]
-    JR_PHYSICIAN: [doctor, pii_viewer]
-    DATA_ENTRY: [data_entry]   # no personal data
-    AUDITOR: [auditor]         # no personal data
+  # chatbot roles allowed to ask questions (both modes); every other role gets 403
+  allowed_roles: [admin]
 
 observability:
   log_dir: logs              # backend/logs: app.log, errors.log, usage-YYYY-MM.jsonl

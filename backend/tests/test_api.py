@@ -50,7 +50,7 @@ def test_api_me_reports_scope(monkeypatch, settings, catalog, retriever):
         me = client.get("/v1/me", headers={"X-Gateway-Token": "t", "X-User-Id": "9",
                                            "X-User-Roles": "doctor", "X-Clinic-Ids": "3"}).json()
         assert me == {"user_id": "9", "roles": ["doctor"], "clinic_ids": [3], "hospital_ids": None,
-                      "can_see_pii": False, "execution": False}
+                      "can_see_pii": False, "can_use": True, "execution": False}
         me = client.get("/v1/me", headers={"X-Gateway-Token": "t", "X-User-Id": "9"}).json()
         assert me["clinic_ids"] == []          # no scope, not admin -> fails closed
 

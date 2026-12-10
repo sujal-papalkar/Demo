@@ -43,3 +43,11 @@ def retriever(settings, catalog):
 def validator(settings, catalog):
     return SQLValidator(catalog, settings.security, settings.database.schemas,
                         settings.database.default_search_path)
+
+
+@pytest.fixture(autouse=True)
+def _every_role_may_use_the_chatbot(monkeypatch):
+    """Tests check clinic scope and personal data for any role; the role gate (auth.allowed_roles)
+    has its own test."""
+    from nl2sql.api.app import get_settings
+    monkeypatch.setattr(get_settings().auth, "allowed_roles", [])

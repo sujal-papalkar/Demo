@@ -110,7 +110,8 @@ _MAX_SESSIONS = 5000
 def session_user_from_profile(body: Any, role_map: dict[str, list[str]]) -> UserContext:
     """Map the main application's user profile ({"user": {...}} or the user object itself) to a
     UserContext: id, roles (through auth.role_map; unmapped roles kept, lowercased), the hospital and
-    the assigned clinics. Raises ValueError when the profile has no user id."""
+    the assigned clinics. A user mapped to the chatbot role "admin" sees every hospital and clinic.
+    Raises ValueError when the profile has no user id."""
     u = body.get("user", body) if isinstance(body, dict) else None
     if not isinstance(u, dict) or u.get("id") in (None, ""):
         raise ValueError("profile without a user id")
@@ -126,6 +127,8 @@ def session_user_from_profile(body: Any, role_map: dict[str, list[str]]) -> User
     clinic_list = u.get("clinics") or (hospital or {}).get("clinics") or []
     clinics = tuple(sorted({int(c["id"]) for c in clinic_list if isinstance(c, dict) and c.get("id") is not None}))
     hospitals = (int(hospital["id"]),) if hospital and hospital.get("id") is not None else None
+    if "admin" in roles:
+        clinics, hospitals = (), None                  # all access (still read-only: SELECT only)
     return _scoped(str(u["id"]), frozenset(roles), clinics or None, hospitals)
 
 
@@ -171,6 +174,14 @@ async def user_context(request: Request) -> UserContext:
     return _gateway_user(request)
 
 
+async def allowed_user(user: UserContext = Depends(user_context)) -> UserContext:
+    """A signed-in user whose roles may use the chatbot (auth.allowed_roles; empty = everyone)."""
+    allowed = set(get_settings().auth.allowed_roles)
+    if allowed and not (user.roles & allowed):
+        raise HTTPException(403, "your role cannot use the chatbot")
+    return user
+
+
 class ChatRequest(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     session_id: str | None = None
@@ -194,7 +205,7 @@ def _public(out: dict, session: str) -> dict:
 
 @app.post("/v1/chat")
 async def chat(req: ChatRequest, request: Request, response: Response,
-               user: UserContext = Depends(user_context)):
+               user: UserContext = Depends(allowed_user)):
     session, rid = _session_and_rid(req, request, user)
     resp = await run_in_threadpool(state["pipeline"].ask, req.question, user, session, rid)
     out = _public(resp.to_dict(), session)
@@ -203,7 +214,7 @@ async def chat(req: ChatRequest, request: Request, response: Response,
 
 
 @app.post("/v1/chat/stream")
-async def chat_stream(req: ChatRequest, request: Request, user: UserContext = Depends(user_context)):
+async def chat_stream(req: ChatRequest, request: Request, user: UserContext = Depends(allowed_user)):
     """The same answer as /v1/chat, sent as it is produced (one JSON object per line):
     {"type": "step", "step": <stage>} as each stage starts; {"type": "result", "data": {...}} with the
     table before the written summary (answer is still empty); {"type": "done", "data": {...}} with the
@@ -252,7 +263,7 @@ class FeedbackRequest(BaseModel):
 
 
 @app.post("/v1/feedback")
-async def feedback(req: FeedbackRequest, user: UserContext = Depends(user_context)):
+async def feedback(req: FeedbackRequest, user: UserContext = Depends(allowed_user)):
     """Thumbs up/down on an answer. Stored with the caller's id; reviewers only use feedback whose
     user matches the user who asked (logs/usage-*.jsonl), see `python -m nl2sql examples review`."""
     settings = get_settings()
@@ -276,11 +287,12 @@ async def me(user: UserContext = Depends(user_context)):
             "clinic_ids": list(user.clinic_ids) if user.clinic_ids is not None else None,
             "hospital_ids": list(user.hospital_ids) if user.hospital_ids is not None else None,
             "can_see_pii": user.can_see_pii(get_settings().security.allow_pii_roles),
+            "can_use": not get_settings().auth.allowed_roles or bool(user.roles & set(get_settings().auth.allowed_roles)),
             "execution": p.executor is not None}
 
 
 @app.delete("/v1/sessions/{session_id}")
-async def reset(session_id: str, user: UserContext = Depends(user_context)):
+async def reset(session_id: str, user: UserContext = Depends(allowed_user)):
     state["pipeline"].sessions.clear(f"{user.user_id}:{session_id}")
     return {"ok": True}
 

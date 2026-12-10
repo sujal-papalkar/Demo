@@ -120,13 +120,13 @@ def test_session_mode_checks_the_main_app_login(monkeypatch, catalog, retriever)
         assert client.get("/v1/me", headers={"Cookie": "sid=old"}).status_code == 401
 
 
-def test_main_app_me_response_with_the_configured_role_map():
-    """The shape Rasayu_BE GET /api/v1/auth/me returns, mapped with config/settings.yaml's role_map."""
-    from nl2sql.api.app import session_user_from_profile
+def test_main_app_me_response_with_the_configured_role_map(monkeypatch, catalog, retriever):
+    """The shape Rasayu_BE GET /api/v1/auth/me returns, with config/settings.yaml's role_map and
+    allowed_roles: only the main app's ADMIN may use the chatbot, and it sees every clinic."""
+    import nl2sql.api.app as api
     from nl2sql.config import load_settings
     s = load_settings()
-    m = s.auth.role_map
-    assert {"SUPER_ADMIN", "ADMIN", "CLINIC_HEAD", "SR_PHYSICIAN", "JR_PHYSICIAN", "DATA_ENTRY", "AUDITOR"} <= set(m)
+    assert s.auth.role_map == {"ADMIN": ["admin", "pii_viewer"]} and s.auth.allowed_roles == ["admin"]
     assert s.auth.session_url.endswith("/api/v1/auth/me")
 
     def me(role):
@@ -135,10 +135,26 @@ def test_main_app_me_response_with_the_configured_role_map():
                                             "roles": [role], "permissions": [],
                                             "hospital": {"id": 1, "hospital_name": "H",
                                                          "clinics": [{"id": 2, "hospital_id": 1}, {"id": 1, "hospital_id": 1}]}}}
-    doc = session_user_from_profile(me("JR_PHYSICIAN"), m)
-    assert (doc.user_id, doc.clinic_ids, doc.hospital_ids) == ("15", (1, 2), (1,))
-    assert doc.can_see_pii(s.security.allow_pii_roles)
-    clerk = session_user_from_profile(me("DATA_ENTRY"), m)
-    assert not clerk.can_see_pii(s.security.allow_pii_roles)
-    boss = session_user_from_profile(me("SUPER_ADMIN"), m)
-    assert boss.clinic_ids == (1, 2)                     # even admins see only their assigned clinics
+    admin = api.session_user_from_profile(me("ADMIN"), s.auth.role_map)
+    assert admin.clinic_ids is None and admin.hospital_ids is None          # every clinic
+    assert admin.can_see_pii(s.security.allow_pii_roles)
+    doc = api.session_user_from_profile(me("JR_PHYSICIAN"), s.auth.role_map)
+    assert doc.roles == frozenset({"jr_physician"}) and doc.clinic_ids == (1, 2)
+
+    auth = api.get_settings().auth
+    monkeypatch.setattr(auth, "mode", "session")
+    monkeypatch.setattr(auth, "session_url", "https://main.example/api/v1/auth/me")
+    monkeypatch.setattr(auth, "role_map", s.auth.role_map)
+    monkeypatch.setattr(auth, "allowed_roles", s.auth.allowed_roles)
+    monkeypatch.setattr(api, "build_pipeline",
+                        lambda s, execute=True: NL2SQLPipeline(s, catalog, retriever, FakeLLM({}), None))
+    roles = {"sid=admin": "ADMIN", "sid=doc": "JR_PHYSICIAN", "sid=super": "SUPER_ADMIN"}
+    handler = lambda req: httpx.Response(200, json=me(roles[req.headers["cookie"]]))
+    with TestClient(api.app) as client:
+        api.state["http"] = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        for cookie, status in (("sid=doc", 403), ("sid=super", 403)):
+            r = client.post("/v1/chat", json={"question": "patients per clinic"}, headers={"Cookie": cookie})
+            assert r.status_code == status                                  # other roles: refused
+            assert client.get("/v1/me", headers={"Cookie": cookie}).json()["can_use"] is False
+        me_admin = client.get("/v1/me", headers={"Cookie": "sid=admin"}).json()
+        assert me_admin["can_use"] is True and me_admin["clinic_ids"] is None

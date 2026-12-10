@@ -227,6 +227,9 @@ class AuthCfg(BaseModel):
     # main-application role -> chatbot roles (admin, pii_viewer, ...); unmapped roles are kept,
     # lowercased. Only roles mapped to "admin" may see every clinic.
     role_map: dict[str, list[str]] = {}
+    # chatbot roles allowed to ask questions (after role_map); anyone else gets 403. Empty = everyone
+    # who is signed in.
+    allowed_roles: list[str] = []
 
 
 class ModelPrice(BaseModel):
