@@ -222,6 +222,18 @@ Login (`auth.mode` in `settings.yaml`); with no scope and no `admin` role, reque
   frontend is served from another origin than the API, set `VITE_API_CREDENTIALS=include` in the
   frontend and the frontend's URL in `api.cors_origins`.
 
+Switching to `session` for production (prepared 2026-12-10):
+1. Confirm `auth.role_map` in `settings.yaml`. It is a proposal: physicians, clinic heads and admins
+   see personal data, data entry and auditors do not. Every user sees only the clinics the main app
+   assigns to them.
+2. Serve the chatbot API on the same host as the main app API (Rasayu_BE), for example behind the
+   same proxy, so the browser sends the main app's login cookie with chatbot requests.
+3. Set `NL2SQL_AUTH__MODE=session` and `NL2SQL_AUTH__SESSION_URL=https://<main app api>/api/v1/auth/me`
+   (locally the main app API is `http://localhost:5000/api/v1`), and remove the gateway token from
+   the frontend's `.env.local`.
+4. Restart the API, sign in to the main app, and open `GET /v1/me` on the chatbot: it should show
+   your user id, roles and clinics.
+
 ## 5. Evaluation
 
 ```powershell

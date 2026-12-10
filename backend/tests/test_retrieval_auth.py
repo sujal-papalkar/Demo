@@ -118,3 +118,27 @@ def test_session_mode_checks_the_main_app_login(monkeypatch, catalog, retriever)
         assert sum(1 for c in calls if c.headers.get("cookie") == "sid=good") == 1   # second one cached
         assert calls[-1].url == "https://main.example/auth/me"
         assert client.get("/v1/me", headers={"Cookie": "sid=old"}).status_code == 401
+
+
+def test_main_app_me_response_with_the_configured_role_map():
+    """The shape Rasayu_BE GET /api/v1/auth/me returns, mapped with config/settings.yaml's role_map."""
+    from nl2sql.api.app import session_user_from_profile
+    from nl2sql.config import load_settings
+    s = load_settings()
+    m = s.auth.role_map
+    assert {"SUPER_ADMIN", "ADMIN", "CLINIC_HEAD", "SR_PHYSICIAN", "JR_PHYSICIAN", "DATA_ENTRY", "AUDITOR"} <= set(m)
+    assert s.auth.session_url.endswith("/api/v1/auth/me")
+
+    def me(role):
+        return {"message": "User profile retrieved successfully", "session_id": "x", "roles": [role],
+                "permissions": [], "user": {"id": 15, "username": "u", "name": "Test User", "is_active": True,
+                                            "roles": [role], "permissions": [],
+                                            "hospital": {"id": 1, "hospital_name": "H",
+                                                         "clinics": [{"id": 2, "hospital_id": 1}, {"id": 1, "hospital_id": 1}]}}}
+    doc = session_user_from_profile(me("JR_PHYSICIAN"), m)
+    assert (doc.user_id, doc.clinic_ids, doc.hospital_ids) == ("15", (1, 2), (1,))
+    assert doc.can_see_pii(s.security.allow_pii_roles)
+    clerk = session_user_from_profile(me("DATA_ENTRY"), m)
+    assert not clerk.can_see_pii(s.security.allow_pii_roles)
+    boss = session_user_from_profile(me("SUPER_ADMIN"), m)
+    assert boss.clinic_ids == (1, 2)                     # even admins see only their assigned clinics

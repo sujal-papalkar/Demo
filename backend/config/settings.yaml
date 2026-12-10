@@ -83,14 +83,23 @@ api:
 #   gateway: the main app's gateway logs the user in and forwards X-User-* headers + X-Gateway-Token.
 #   session: the chatbot asks the main app's "who am I" endpoint with the browser's own login cookie.
 auth:
-  mode: gateway
-  session_url: ""            # session mode: e.g. https://<main app api>/auth/me
+  mode: gateway              # production: session (set NL2SQL_AUTH__MODE=session)
+  # the main app's "who am I" endpoint (Rasayu_BE GET /api/v1/auth/me; reads its login cookie or
+  # Authorization header). Production: NL2SQL_AUTH__SESSION_URL=https://<main app api>/api/v1/auth/me
+  session_url: "http://localhost:5000/api/v1/auth/me"
   cache_seconds: 60          # a confirmed login is reused this long
-  role_map: {}               # main-app role -> chatbot roles, decided by the business, e.g.
-                             #   SUPER_ADMIN: [admin, pii_viewer]
-                             #   DOCTOR: [doctor, pii_viewer]
-                             # unmapped roles are kept lowercased; only "admin" sees every clinic,
-                             # only allow_pii_roles see personal data
+  # main-app role (role_master.role_name) -> chatbot roles. Used in session mode only. In session mode
+  # every user sees only the clinics the main app assigns to them (its /me hospital.clinics), whatever
+  # the role; the roles decide who sees personal data (security.allow_pii_roles).
+  # PROPOSED 2026-12-10 - a business decision: confirm before switching to session mode.
+  role_map:
+    SUPER_ADMIN: [admin, pii_viewer]
+    ADMIN: [admin, pii_viewer]
+    CLINIC_HEAD: [clinic_head, pii_viewer]
+    SR_PHYSICIAN: [doctor, pii_viewer]
+    JR_PHYSICIAN: [doctor, pii_viewer]
+    DATA_ENTRY: [data_entry]   # no personal data
+    AUDITOR: [auditor]         # no personal data
 
 observability:
   log_dir: logs              # backend/logs: app.log, errors.log, usage-YYYY-MM.jsonl
